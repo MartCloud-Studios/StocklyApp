@@ -23,7 +23,9 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -118,6 +120,18 @@ class ApiSecurityTest {
 
         mockMvc.perform(patch("/api/negocios/7/usuarios/9/desactivar"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void swaggerEsPublicoSinToken() throws Exception {
+        for (String ruta : List.of(
+                "/swagger-ui/index.html",
+                "/v3/api-docs",
+                "/v3/api-docs/swagger-config")) {
+            mockMvc.perform(get(ruta))
+                    .andExpect(result -> assertNotEquals(
+                            UNAUTHORIZED.value(), result.getResponse().getStatus(), ruta));
+        }
     }
 
     @Test
