@@ -21,7 +21,13 @@ para que se ejecute el cliente mobil:
 ```
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
 ```
+& "E:\Programas\SDK\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
+```
 este conjuro en power shell crea una clave de 32bytes. es para poder firmar los tokens.
 ```
 [guid]::NewGuid().ToString("N")
 ```
+
+Ejecutar swagger:
+
+http://localhost:8080/swagger-ui/index.html
