@@ -2,7 +2,7 @@
 - jdk 25
 - MariaDB
 
-## configucion de la base de datos
+## configuración de la base de datos
 en el archivo aplication.properties: StocklyBackend\src\main\resources\application.properties
 agregar agregar las variables de entorno necesarias:
 
@@ -20,6 +20,7 @@ crear una terminal o desplazarse a la carpeta StocklyBackend y ejecutar el sigui
 para que se ejecute el cliente mobil: 
 ```
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
+```
 ```
 & "E:\Programas\SDK\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
 ```
