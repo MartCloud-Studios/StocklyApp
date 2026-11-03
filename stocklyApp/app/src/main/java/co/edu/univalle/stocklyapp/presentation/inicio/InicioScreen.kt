@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import co.edu.univalle.stocklyapp.domain.model.Rol
 import co.edu.univalle.stocklyapp.domain.model.UsuarioNegocio
 import co.edu.univalle.stocklyapp.presentation.components.BarraNavegacionInferior
 import co.edu.univalle.stocklyapp.presentation.contrasena.ContrasenaScreen
@@ -75,9 +77,14 @@ import kotlinx.coroutines.launch
 fun InicioScreen(
     onNavegar: (String) -> Unit,
     onCerrarSesion: () -> Unit,
-    viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
+    viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory),
+    previewState: InicioUiState? = null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Si estamos en Preview, usamos los datos ficticios.
+    // En la aplicación normal, usamos los datos del ViewModel.
+    val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -117,117 +124,148 @@ fun InicioScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = { BarraNavegacionInferior(Routes.INICIO, onNavegar) }
         ) { padding ->
-            LazyColumn(
+
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(padding)
             ) {
-                item {
-                    TarjetaNegocio(
-                        rolActual = state.rolActual,
-                        nombreNegocio = state.nombreNegocio,
-                        onMenu = { scope.launch { drawerState.open() } },
-                        onCerrarSesion = viewModel::abrirConfirmarCerrarSesion
-                    )
-                }
 
-                item {
-                    OutlinedButton(
-                        onClick = viewModel::abrirCambiarRolNegocio,
-                        enabled = !state.ocupado,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(6.dp),
-                        border = BorderStroke(1.dp, ColoresApp.AzulEnlace)
-                    ) {
-                        Text("CAMBIAR DE ROL Y/O NEGOCIO", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+                // HEADER: fuera del LazyColumn, ocupa todo el ancho
+                TarjetaNegocio(
+                    rolActual = state.rolActual,
+                    nombreNegocio = state.nombreNegocio,
+                    onMenu = { scope.launch { drawerState.open() } },
+                    onCerrarSesion = viewModel::abrirConfirmarCerrarSesion
+                )
 
-                if (state.puedeAdministrarUsuarios) {
-                    item {
-                        SeccionAnadirUsuario(
-                            correo = state.correoBusqueda,
-                            error = state.errorBusqueda,
-                            onCorreoChange = viewModel::onCorreoBusquedaChange,
-                            onAnadir = viewModel::buscar
-                        )
-                    }
+                // RESTO DEL CONTENIDO: dentro del LazyColumn
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
 
                     item {
-                        Text(
-                            text = "usuarios del negocio:",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        OutlinedButton(
+                            onClick = viewModel::abrirCambiarRolNegocio,
+                            enabled = !state.ocupado,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp),
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(1.dp, ColoresApp.VerdeFondo),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = ColoresApp.VerdeFondo,
+                                contentColor = ColoresApp.TextoBlanco
+                            )
+                        ) {
+                            Text(
+                                "CAMBIAR DE ROL Y/O NEGOCIO",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ColoresApp.TextoBlanco,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
-                    when {
-                        state.cargandoLista -> item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 32.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = ColoresApp.AzulEnlace)
-                            }
+                    if (state.puedeAdministrarUsuarios) {
+                        item {
+                            SeccionAnadirUsuario(
+                                correo = state.correoBusqueda,
+                                error = state.errorBusqueda,
+                                onCorreoChange = viewModel::onCorreoBusquedaChange,
+                                onAnadir = viewModel::buscar
+                            )
                         }
 
-                        state.errorLista != null -> item {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = state.errorLista!!,
-                                    color = ColoresApp.Error,
-                                    textAlign = TextAlign.Center
-                                )
-                                TextButton(onClick = { viewModel.cargarUsuarios() }) {
-                                    Text("Reintentar", color = ColoresApp.AzulEnlace)
+                        item {
+                            Text(
+                                text = "Colaboradores añadidos a tu empresa:",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        when {
+                            state.cargandoLista -> item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 32.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = ColoresApp.AzulEnlace
+                                    )
+                                }
+                            }
+
+                            state.errorLista != null -> item {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = state.errorLista!!,
+                                        color = ColoresApp.Error,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    TextButton(
+                                        onClick = { viewModel.cargarUsuarios() }
+                                    ) {
+                                        Text(
+                                            "Reintentar",
+                                            color = ColoresApp.AzulEnlace
+                                        )
+                                    }
+                                }
+                            }
+
+                            state.usuariosNegocio.isEmpty() -> item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 48.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Aún no has añadido usuarios a tu negocio",
+                                        color = ColoresApp.TextoSecundario,
+                                        textAlign = TextAlign.Center,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+
+                            else -> items(
+                                state.usuariosNegocio,
+                                key = { it.id }
+                            ) { usuario ->
+                                Column {
+                                    FilaUsuario(
+                                        usuario = usuario,
+                                        enabled = !state.ocupado,
+                                        onRolClick = {
+                                            viewModel.abrirCambiarRol(usuario)
+                                        }
+                                    )
+                                    HorizontalDivider()
                                 }
                             }
                         }
 
-                        state.usuariosNegocio.isEmpty() -> item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 48.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Aún no has añadido usuarios a tu negocio",
-                                    color = ColoresApp.TextoSecundario,
-                                    textAlign = TextAlign.Center,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                    } else {
+                        item {
+                            Text(
+                                text = "La gestión de usuarios está disponible para el propietario del negocio.",
+                                color = ColoresApp.TextoSecundario,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
-
-                        else -> items(state.usuariosNegocio, key = { it.id }) { usuario ->
-                            Column {
-                                FilaUsuario(
-                                    usuario = usuario,
-                                    enabled = !state.ocupado,
-                                    onRolClick = { viewModel.abrirCambiarRol(usuario) }
-                                )
-                                HorizontalDivider()
-                            }
-                        }
-                    }
-                } else {
-                    item {
-                        Text(
-                            text = "La gestión de usuarios está disponible para el propietario del negocio.",
-                            color = ColoresApp.TextoSecundario,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 }
             }
@@ -247,9 +285,7 @@ private fun TarjetaNegocio(
     onCerrarSesion: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = Color.White,
-        border = BorderStroke(1.5.dp, ColoresApp.AzulEnlace)
+        color = ColoresApp.AzulFondo
     ) {
         Row(
             modifier = Modifier
@@ -258,7 +294,9 @@ private fun TarjetaNegocio(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onMenu) {
-                Icon(Icons.Default.Menu, contentDescription = "Abrir menú")
+                Icon(Icons.Default.Menu,
+                    contentDescription = "Abrir menú",
+                    tint = ColoresApp.IconoBlanco)
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -267,13 +305,14 @@ private fun TarjetaNegocio(
                 Text(
                     text = "eres $rolActual de:",
                     style = MaterialTheme.typography.bodySmall,
-                    color = ColoresApp.TextoSecundario
+                    color = ColoresApp.TextoBlanco,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = nombreNegocio,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = ColoresApp.AzulEnlace,
+                    color = ColoresApp.TextoDorado,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -283,7 +322,7 @@ private fun TarjetaNegocio(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Logout,
                     contentDescription = "Cerrar sesión",
-                    tint = ColoresApp.Error
+                    tint = ColoresApp.IconoBlanco
                 )
             }
         }
@@ -302,7 +341,7 @@ private fun SeccionAnadirUsuario(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "añade un usuario a tu negocio:",
+            text = "Añade un usuario a tu negocio:",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -332,10 +371,15 @@ private fun SeccionAnadirUsuario(
                 modifier = Modifier
                     .height(56.dp)
                     .width(88.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ColoresApp.VerdeFondo,
+                ),
                 shape = RoundedCornerShape(6.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
-                Text("Añadir")
+                Text(
+                    "Añadir",
+                    fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -458,7 +502,41 @@ private fun InicioScreenPreview() {
     StocklyAppTheme {
         InicioScreen(
             onNavegar = {},
-            onCerrarSesion = {}
+            onCerrarSesion = {},
+            previewState = InicioUiState(
+                nombreUsuario = "Oscar Martínez",
+                correoUsuario = "oscar@univalle.edu.co",
+                nombreNegocio = "Stockly Store",
+                rolActual = "propietario",
+                puedeAdministrarUsuarios = true,
+                cargandoLista = false,
+                usuariosNegocio = listOf(
+                    UsuarioNegocio(
+                        id = 1L,
+                        nombre = "María Fernanda",
+                        correo = "maria@gmail.com",
+                        rol = Rol.ALMACENISTA
+                    ),
+                    UsuarioNegocio(
+                        id = 2L,
+                        nombre = "Carlos Andrés",
+                        correo = "carlos@gmail.com",
+                        rol = Rol.VENDEDOR
+                    ),
+                    UsuarioNegocio(
+                        id = 3L,
+                        nombre = "Laura Martínez",
+                        correo = "laura@gmail.com",
+                        rol = Rol.ALMACENISTA
+                    ),
+                    UsuarioNegocio(
+                        id = 4L,
+                        nombre = "Andrés Felipe",
+                        correo = "andres@gmail.com",
+                        rol = Rol.VENDEDOR
+                    )
+                )
+            )
         )
     }
 }
