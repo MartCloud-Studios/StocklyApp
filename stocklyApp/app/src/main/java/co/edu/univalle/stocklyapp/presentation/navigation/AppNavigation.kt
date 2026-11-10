@@ -5,17 +5,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import co.edu.univalle.stocklyapp.presentation.components.PantallaPendiente
+import co.edu.univalle.stocklyapp.presentation.ajustes.AjustesScreen
+import co.edu.univalle.stocklyapp.presentation.compras.ComprasScreen
 import co.edu.univalle.stocklyapp.presentation.contrasena.ContrasenaScreen
 import co.edu.univalle.stocklyapp.presentation.inicio.InicioScreen
+import co.edu.univalle.stocklyapp.presentation.inventario.InventarioScreen
 import co.edu.univalle.stocklyapp.presentation.login.LoginScreen
 import co.edu.univalle.stocklyapp.presentation.main.MainScreen
+import co.edu.univalle.stocklyapp.presentation.movimientos.MovimientosScreen
 import co.edu.univalle.stocklyapp.presentation.registro.RegistroScreen
+import co.edu.univalle.stocklyapp.presentation.ventas.VentasScreen
 
 @Composable
 fun AppNavigation(navController: NavHostController = rememberNavController()) {
 
-    // Navegación de la barra inferior (Inicio / Inventario / Movimientos / Ajustes)
     val navegarInferior: (String) -> Unit = { ruta ->
         navController.navigate(ruta) {
             popUpTo(Routes.INICIO) { saveState = true }
@@ -24,10 +27,9 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         }
     }
 
-    // Vuelve a la pantalla principal y borra todo el historial de la sesión
     val cerrarSesion: () -> Unit = {
         navController.navigate(Routes.MAIN) {
-            popUpTo(Routes.INICIO) { inclusive = true }
+            popUpTo(0) { inclusive = true }
         }
     }
 
@@ -83,15 +85,36 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Routes.INVENTARIO) {
-            PantallaPendiente("Inventario", Routes.INVENTARIO, navegarInferior)
+            InventarioScreen(
+                onNavegar = navegarInferior,
+                onIrACompras = { navController.navigate(Routes.COMPRAS) },
+                onIrAVentas = { navController.navigate(Routes.VENTAS) }
+            )
+        }
+
+        composable(Routes.COMPRAS) {
+            ComprasScreen(
+                onNavegar = navegarInferior
+            )
+        }
+
+        composable(Routes.VENTAS) {
+            VentasScreen(
+                onNavegar = navegarInferior
+            )
         }
 
         composable(Routes.MOVIMIENTOS) {
-            PantallaPendiente("Movimientos", Routes.MOVIMIENTOS, navegarInferior)
+            MovimientosScreen(
+                onNavegar = navegarInferior
+            )
         }
 
         composable(Routes.AJUSTES) {
-            PantallaPendiente("Ajustes", Routes.AJUSTES, navegarInferior)
+            AjustesScreen(
+                onNavegar = navegarInferior,
+                onCerrarSesion = cerrarSesion
+            )
         }
     }
 }

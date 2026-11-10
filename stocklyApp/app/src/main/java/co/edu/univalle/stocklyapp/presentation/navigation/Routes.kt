@@ -6,9 +6,11 @@ object Routes {
     const val LOGIN = "login"
     const val CONTRASENA = "contrasena"
 
-    // Barra inferior
+    // Barra inferior y subsecciones
     const val INICIO = "inicio"
     const val INVENTARIO = "inventario"
+    const val COMPRAS = "compras"
+    const val VENTAS = "ventas"
     const val MOVIMIENTOS = "movimientos"
     const val AJUSTES = "ajustes"
 }

@@ -1,5 +1,6 @@
 package co.edu.univalle.stocklyapp.presentation.inicio
 
+import co.edu.univalle.stocklyapp.domain.model.EstadisticasInicio
 import co.edu.univalle.stocklyapp.domain.model.NegocioAcceso
 import co.edu.univalle.stocklyapp.domain.model.UsuarioNegocio
 
@@ -20,6 +21,7 @@ data class InicioUiState(
     val puedeAdministrarUsuarios: Boolean = false,
 
     val usuariosNegocio: List<UsuarioNegocio> = emptyList(),
+    val estadisticasDashboard: EstadisticasInicio? = null,
     val cargandoLista: Boolean = true,
     val errorLista: String? = null,
 
