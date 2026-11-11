@@ -1,0 +1,150 @@
+package com.stockly.stocklybackend.catalogo.controller;
+
+import com.stockly.stocklybackend.acceso.security.AuthenticatedUser;
+import com.stockly.stocklybackend.catalogo.dto.ActualizarProductoRequest;
+import com.stockly.stocklybackend.catalogo.dto.CategoriaRequest;
+import com.stockly.stocklybackend.catalogo.dto.CategoriaResponse;
+import com.stockly.stocklybackend.catalogo.dto.CrearProductoRequest;
+import com.stockly.stocklybackend.catalogo.dto.ProductoResponse;
+import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaRequest;
+import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaResponse;
+import com.stockly.stocklybackend.catalogo.service.CatalogoService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/negocios/{negocioId}/catalogo")
+@RequiredArgsConstructor
+public class CatalogoController {
+    private final CatalogoService catalogoService;
+
+    @GetMapping("/categorias")
+    public List<CategoriaResponse> listarCategorias(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.listarCategorias(negocioId, usuario.id());
+    }
+
+    @PostMapping("/categorias")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CategoriaResponse crearCategoria(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody CategoriaRequest request) {
+        return catalogoService.crearCategoria(negocioId, usuario.id(), request);
+    }
+
+    @PutMapping("/categorias/{categoriaId}")
+    public CategoriaResponse actualizarCategoria(
+            @PathVariable Long negocioId,
+            @PathVariable Long categoriaId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody CategoriaRequest request) {
+        return catalogoService.actualizarCategoria(
+                negocioId, usuario.id(), categoriaId, request);
+    }
+
+    @PatchMapping("/categorias/{categoriaId}/desactivar")
+    public CategoriaResponse desactivarCategoria(
+            @PathVariable Long negocioId, @PathVariable Long categoriaId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.desactivarCategoria(negocioId, usuario.id(), categoriaId);
+    }
+
+    @PatchMapping("/categorias/{categoriaId}/reactivar")
+    public CategoriaResponse reactivarCategoria(
+            @PathVariable Long negocioId, @PathVariable Long categoriaId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.reactivarCategoria(negocioId, usuario.id(), categoriaId);
+    }
+
+    @GetMapping("/unidades-medida")
+    public List<UnidadMedidaResponse> listarUnidades(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.listarUnidades(negocioId, usuario.id());
+    }
+
+    @PostMapping("/unidades-medida")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UnidadMedidaResponse crearUnidad(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody UnidadMedidaRequest request) {
+        return catalogoService.crearUnidad(negocioId, usuario.id(), request);
+    }
+
+    @PutMapping("/unidades-medida/{unidadId}")
+    public UnidadMedidaResponse renombrarUnidad(
+            @PathVariable Long negocioId, @PathVariable Long unidadId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody UnidadMedidaRequest request) {
+        return catalogoService.renombrarUnidad(
+                negocioId, usuario.id(), unidadId, request);
+    }
+
+    @PatchMapping("/unidades-medida/{unidadId}/desactivar")
+    public UnidadMedidaResponse desactivarUnidad(
+            @PathVariable Long negocioId, @PathVariable Long unidadId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.desactivarUnidad(negocioId, usuario.id(), unidadId);
+    }
+
+    @PatchMapping("/unidades-medida/{unidadId}/reactivar")
+    public UnidadMedidaResponse reactivarUnidad(
+            @PathVariable Long negocioId, @PathVariable Long unidadId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.reactivarUnidad(negocioId, usuario.id(), unidadId);
+    }
+
+    @GetMapping("/productos")
+    public List<ProductoResponse> listarProductos(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.listarProductos(negocioId, usuario.id());
+    }
+
+    @GetMapping("/productos/{productoId}")
+    public ProductoResponse consultarProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.consultarProducto(negocioId, usuario.id(), productoId);
+    }
+
+    @PostMapping("/productos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductoResponse crearProducto(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody CrearProductoRequest request) {
+        return catalogoService.crearProducto(negocioId, usuario.id(), request);
+    }
+
+    @PutMapping("/productos/{productoId}")
+    public ProductoResponse actualizarProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody ActualizarProductoRequest request) {
+        return catalogoService.actualizarProducto(
+                negocioId, usuario.id(), productoId, request);
+    }
+
+    @PatchMapping("/productos/{productoId}/desactivar")
+    public ProductoResponse desactivarProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.desactivarProducto(negocioId, usuario.id(), productoId);
+    }
+
+    @PatchMapping("/productos/{productoId}/reactivar")
+    public ProductoResponse reactivarProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return catalogoService.reactivarProducto(negocioId, usuario.id(), productoId);
+    }
+}
