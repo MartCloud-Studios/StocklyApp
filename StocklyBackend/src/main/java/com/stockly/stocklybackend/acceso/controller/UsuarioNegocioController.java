@@ -5,6 +5,7 @@ import com.stockly.stocklybackend.acceso.dto.CambiarRolRequest;
 import com.stockly.stocklybackend.acceso.dto.UsuarioNegocioResponse;
 import com.stockly.stocklybackend.acceso.security.AuthenticatedUser;
 import com.stockly.stocklybackend.acceso.service.UsuarioNegocioService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,12 +21,14 @@ public class UsuarioNegocioController {
 
     private final UsuarioNegocioService service;
 
+    @Operation(summary = "Listar usuarios del negocio", tags = "Usuarios del negocio")
     @GetMapping
     public List<UsuarioNegocioResponse> listar(@PathVariable Long negocioId,
                                                @AuthenticationPrincipal AuthenticatedUser usuario) {
         return service.listar(negocioId, usuario.id());
     }
 
+    @Operation(summary = "Agregar usuario al negocio", tags = "Usuarios del negocio")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioNegocioResponse agregar(@PathVariable Long negocioId,
@@ -34,6 +37,7 @@ public class UsuarioNegocioController {
         return service.agregar(negocioId, usuario.id(), req);
     }
 
+    @Operation(summary = "Cambiar rol de usuario", tags = "Usuarios del negocio")
     @PutMapping("/{usuarioId}/rol")
     public UsuarioNegocioResponse cambiarRol(@PathVariable Long negocioId,
                                              @PathVariable Long usuarioId,
@@ -42,6 +46,7 @@ public class UsuarioNegocioController {
         return service.cambiarRol(negocioId, usuario.id(), usuarioId, req.rol());
     }
 
+    @Operation(summary = "Desactivar usuario del negocio", tags = "Usuarios del negocio")
     @PatchMapping("/{usuarioId}/desactivar")
     public UsuarioNegocioResponse desactivar(@PathVariable Long negocioId,
                                              @PathVariable Long usuarioId,

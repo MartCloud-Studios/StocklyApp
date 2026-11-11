@@ -9,6 +9,7 @@ import com.stockly.stocklybackend.catalogo.dto.ProductoResponse;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaRequest;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaResponse;
 import com.stockly.stocklybackend.catalogo.service.CatalogoService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import java.util.List;
 public class CatalogoController {
     private final CatalogoService catalogoService;
 
+    @Operation(summary = "Listar categorías", tags = "Categorías")
     @GetMapping("/categorias")
     public List<CategoriaResponse> listarCategorias(
             @PathVariable Long negocioId,
@@ -30,6 +32,7 @@ public class CatalogoController {
         return catalogoService.listarCategorias(negocioId, usuario.id());
     }
 
+    @Operation(summary = "Crear categoría", tags = "Categorías")
     @PostMapping("/categorias")
     @ResponseStatus(HttpStatus.CREATED)
     public CategoriaResponse crearCategoria(
@@ -39,6 +42,7 @@ public class CatalogoController {
         return catalogoService.crearCategoria(negocioId, usuario.id(), request);
     }
 
+    @Operation(summary = "Actualizar categoría", tags = "Categorías")
     @PutMapping("/categorias/{categoriaId}")
     public CategoriaResponse actualizarCategoria(
             @PathVariable Long negocioId,
@@ -49,6 +53,7 @@ public class CatalogoController {
                 negocioId, usuario.id(), categoriaId, request);
     }
 
+    @Operation(summary = "Desactivar categoría", tags = "Categorías")
     @PatchMapping("/categorias/{categoriaId}/desactivar")
     public CategoriaResponse desactivarCategoria(
             @PathVariable Long negocioId, @PathVariable Long categoriaId,
@@ -56,6 +61,7 @@ public class CatalogoController {
         return catalogoService.desactivarCategoria(negocioId, usuario.id(), categoriaId);
     }
 
+    @Operation(summary = "Reactivar categoría", tags = "Categorías")
     @PatchMapping("/categorias/{categoriaId}/reactivar")
     public CategoriaResponse reactivarCategoria(
             @PathVariable Long negocioId, @PathVariable Long categoriaId,
@@ -63,6 +69,7 @@ public class CatalogoController {
         return catalogoService.reactivarCategoria(negocioId, usuario.id(), categoriaId);
     }
 
+    @Operation(summary = "Listar unidades de medida", tags = "Unidades de medida")
     @GetMapping("/unidades-medida")
     public List<UnidadMedidaResponse> listarUnidades(
             @PathVariable Long negocioId,
@@ -70,6 +77,7 @@ public class CatalogoController {
         return catalogoService.listarUnidades(negocioId, usuario.id());
     }
 
+    @Operation(summary = "Crear unidad de medida", tags = "Unidades de medida")
     @PostMapping("/unidades-medida")
     @ResponseStatus(HttpStatus.CREATED)
     public UnidadMedidaResponse crearUnidad(
@@ -79,6 +87,7 @@ public class CatalogoController {
         return catalogoService.crearUnidad(negocioId, usuario.id(), request);
     }
 
+    @Operation(summary = "Renombrar unidad de medida", tags = "Unidades de medida")
     @PutMapping("/unidades-medida/{unidadId}")
     public UnidadMedidaResponse renombrarUnidad(
             @PathVariable Long negocioId, @PathVariable Long unidadId,
@@ -88,6 +97,7 @@ public class CatalogoController {
                 negocioId, usuario.id(), unidadId, request);
     }
 
+    @Operation(summary = "Desactivar unidad de medida", tags = "Unidades de medida")
     @PatchMapping("/unidades-medida/{unidadId}/desactivar")
     public UnidadMedidaResponse desactivarUnidad(
             @PathVariable Long negocioId, @PathVariable Long unidadId,
@@ -95,6 +105,7 @@ public class CatalogoController {
         return catalogoService.desactivarUnidad(negocioId, usuario.id(), unidadId);
     }
 
+    @Operation(summary = "Reactivar unidad de medida", tags = "Unidades de medida")
     @PatchMapping("/unidades-medida/{unidadId}/reactivar")
     public UnidadMedidaResponse reactivarUnidad(
             @PathVariable Long negocioId, @PathVariable Long unidadId,
@@ -102,6 +113,7 @@ public class CatalogoController {
         return catalogoService.reactivarUnidad(negocioId, usuario.id(), unidadId);
     }
 
+    @Operation(summary = "Listar productos", tags = "Productos")
     @GetMapping("/productos")
     public List<ProductoResponse> listarProductos(
             @PathVariable Long negocioId,
@@ -109,6 +121,7 @@ public class CatalogoController {
         return catalogoService.listarProductos(negocioId, usuario.id());
     }
 
+    @Operation(summary = "Consultar producto", tags = "Productos")
     @GetMapping("/productos/{productoId}")
     public ProductoResponse consultarProducto(
             @PathVariable Long negocioId, @PathVariable Long productoId,
@@ -116,6 +129,7 @@ public class CatalogoController {
         return catalogoService.consultarProducto(negocioId, usuario.id(), productoId);
     }
 
+    @Operation(summary = "Crear producto", tags = "Productos")
     @PostMapping("/productos")
     @ResponseStatus(HttpStatus.CREATED)
     public ProductoResponse crearProducto(
@@ -125,6 +139,7 @@ public class CatalogoController {
         return catalogoService.crearProducto(negocioId, usuario.id(), request);
     }
 
+    @Operation(summary = "Actualizar producto", tags = "Productos")
     @PutMapping("/productos/{productoId}")
     public ProductoResponse actualizarProducto(
             @PathVariable Long negocioId, @PathVariable Long productoId,
@@ -134,6 +149,7 @@ public class CatalogoController {
                 negocioId, usuario.id(), productoId, request);
     }
 
+    @Operation(summary = "Desactivar producto", tags = "Productos")
     @PatchMapping("/productos/{productoId}/desactivar")
     public ProductoResponse desactivarProducto(
             @PathVariable Long negocioId, @PathVariable Long productoId,
@@ -141,6 +157,7 @@ public class CatalogoController {
         return catalogoService.desactivarProducto(negocioId, usuario.id(), productoId);
     }
 
+    @Operation(summary = "Reactivar producto", tags = "Productos")
     @PatchMapping("/productos/{productoId}/reactivar")
     public ProductoResponse reactivarProducto(
             @PathVariable Long negocioId, @PathVariable Long productoId,
