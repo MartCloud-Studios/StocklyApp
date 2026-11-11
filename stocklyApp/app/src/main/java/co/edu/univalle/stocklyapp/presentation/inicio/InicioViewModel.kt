@@ -9,7 +9,11 @@ import co.edu.univalle.stocklyapp.core.di.AppContainer
 import co.edu.univalle.stocklyapp.core.session.SesionManager
 import co.edu.univalle.stocklyapp.core.util.Resource
 import co.edu.univalle.stocklyapp.core.util.Validadores
+import co.edu.univalle.stocklyapp.domain.model.AlertaStockBajo
+import co.edu.univalle.stocklyapp.domain.model.EstadisticasInicio
+import co.edu.univalle.stocklyapp.domain.model.EvolucionStockPunto
 import co.edu.univalle.stocklyapp.domain.model.NegocioAcceso
+import co.edu.univalle.stocklyapp.domain.model.ProductoTop
 import co.edu.univalle.stocklyapp.domain.model.Rol
 import co.edu.univalle.stocklyapp.domain.model.UsuarioNegocio
 import co.edu.univalle.stocklyapp.domain.repository.NegocioRepository
@@ -27,6 +31,10 @@ class InicioViewModel(
     val uiState: StateFlow<InicioUiState> = _uiState.asStateFlow()
 
     init {
+        cargarInicial()
+    }
+
+    fun cargarInicial() {
         val usuario = SesionManager.usuario.value
         val negocio = usuario?.negocioActual
         if (usuario == null || negocio == null) {
@@ -43,8 +51,38 @@ class InicioViewModel(
                     cargandoLista = puedeAdministrar
                 )
             }
-            if (puedeAdministrar) cargarUsuarios()
+            if (puedeAdministrar) {
+                cargarUsuarios()
+            }
+            cargarEstadisticasDashboard()
         }
+    }
+
+    private fun cargarEstadisticasDashboard() {
+        val statsMock = EstadisticasInicio(
+            alertasBajoStock = listOf(
+                AlertaStockBajo("Agua Mineral 500ml", 5f, 15f, "und"),
+                AlertaStockBajo("Papas Margaritas Limón 45g", 8f, 12f, "und"),
+                AlertaStockBajo("Detergente Multiusos 1Kg", 2f, 5f, "kg")
+            ),
+            topMasVendidos = listOf(
+                ProductoTop("Coca Cola 1.5L", 120f, 600000.0, "und"),
+                ProductoTop("Leche Entera 1L", 85f, 357000.0, "lt"),
+                ProductoTop("Papas Margaritas Limón 45g", 64f, 160000.0, "und")
+            ),
+            topMenosVendidos = listOf(
+                ProductoTop("Detergente Multiusos 1Kg", 3f, 25500.0, "kg"),
+                ProductoTop("Agua Mineral 500ml", 12f, 24000.0, "und")
+            ),
+            evolucionStock = listOf(
+                EvolucionStockPunto("Lun", 150f),
+                EvolucionStockPunto("Mar", 142f),
+                EvolucionStockPunto("Mié", 128f),
+                EvolucionStockPunto("Jue", 185f),
+                EvolucionStockPunto("Vie", 170f)
+            )
+        )
+        _uiState.update { it.copy(estadisticasDashboard = statsMock) }
     }
 
     fun cargarUsuarios(mostrarCarga: Boolean = true) {
@@ -100,96 +138,95 @@ class InicioViewModel(
                             ocupado = false,
                             dialogo = null,
                             correoBusqueda = "",
-                            mensaje = "${dialogo.correo} fue añadido como ${rol.etiqueta.lowercase()}"
+                            mensaje = "Usuario añadido como ${rol.etiqueta}"
                         )
                     }
                     cargarUsuarios(mostrarCarga = false)
                 }
-                is Resource.Error ->
-                    _uiState.update { it.copy(ocupado = false, dialogo = null, mensaje = result.message) }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            ocupado = false,
+                            dialogo = null,
+                            mensaje = result.message
+                        )
+                    }
+                }
             }
         }
     }
 
-    fun abrirCambiarRol(usuario: UsuarioNegocio) =
-        _uiState.update { it.copy(dialogo = DialogoInicio.CambiarRol(usuario)) }
+    fun abrirCambiarRol(u: UsuarioNegocio) {
+        _uiState.update { it.copy(dialogo = DialogoInicio.CambiarRol(u)) }
+    }
 
-    fun cambiarRol(rol: Rol) {
+    fun cambiarRol(nuevoRol: Rol) {
         val dialogo = _uiState.value.dialogo as? DialogoInicio.CambiarRol ?: return
         if (_uiState.value.ocupado) return
-        if (rol == dialogo.usuario.rol) {
-            cerrarDialogo()
-            return
-        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(ocupado = true) }
-            when (val result = repository.cambiarRol(dialogo.usuario.id, rol)) {
+            when (val r = repository.cambiarRol(dialogo.usuario.id, nuevoRol)) {
                 is Resource.Success -> {
                     _uiState.update {
                         it.copy(
                             ocupado = false,
                             dialogo = null,
-                            mensaje = "Rol de ${dialogo.usuario.nombre} actualizado"
+                            mensaje = "Rol actualizado a ${nuevoRol.etiqueta}"
                         )
                     }
                     cargarUsuarios(mostrarCarga = false)
                 }
-                is Resource.Error ->
-                    _uiState.update { it.copy(ocupado = false, dialogo = null, mensaje = result.message) }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            ocupado = false,
+                            dialogo = null,
+                            mensaje = r.message
+                        )
+                    }
+                }
             }
         }
     }
 
-    fun abrirCambiarRolNegocio() {
-        if (_uiState.value.ocupado) return
-        val usuario = SesionManager.usuario.value
-        val negocios = usuario?.let { current ->
-            current.negocios.filterNot { it.negocioId == current.negocioActualId }
-        }.orEmpty()
-        _uiState.update {
-            it.copy(
-                dialogo = if (negocios.isEmpty()) {
-                    DialogoInicio.SinRolesEnOtrosNegocios
-                } else {
-                    DialogoInicio.OtrosRoles(negocios)
-                }
-            )
+    fun abrirOtrosRoles() {
+        val otros = SesionManager.usuario.value?.negocios ?: emptyList()
+        if (otros.isEmpty()) {
+            _uiState.update { it.copy(dialogo = DialogoInicio.SinRolesEnOtrosNegocios) }
+        } else {
+            _uiState.update { it.copy(dialogo = DialogoInicio.OtrosRoles(otros)) }
         }
     }
 
-    fun seleccionarNegocio(negocio: NegocioAcceso) {
-        SesionManager.seleccionarNegocio(negocio.negocioId)
-        val puedeAdministrar = negocio.rol.equals("PROPIETARIO", ignoreCase = true)
-        _uiState.update {
-            it.copy(
-                nombreNegocio = negocio.nombre,
-                rolActual = negocio.rol.lowercase().replace('_', ' '),
-                puedeAdministrarUsuarios = puedeAdministrar,
-                usuariosNegocio = emptyList(),
-                cargandoLista = puedeAdministrar,
-                errorLista = null,
-                dialogo = null
-            )
-        }
-        if (puedeAdministrar) cargarUsuarios()
+    fun seleccionarNegocio(item: NegocioAcceso) {
+        SesionManager.seleccionarNegocio(item.negocioId)
+        cerrarDialogo()
+        cargarInicial()
     }
 
-    fun abrirConfirmarCerrarSesion() =
+    fun confirmarCerrarSesion() {
         _uiState.update { it.copy(dialogo = DialogoInicio.ConfirmarCerrarSesion) }
+    }
 
     fun cerrarSesion() {
         SesionManager.cerrar()
-        _uiState.update { it.copy(dialogo = null, sinSesion = true) }
+        _uiState.update { it.copy(sinSesion = true, dialogo = null) }
     }
 
-    fun cerrarDialogo() = _uiState.update { it.copy(dialogo = null) }
+    fun cerrarDialogo() {
+        _uiState.update { it.copy(dialogo = null) }
+    }
 
-    fun mensajeMostrado() = _uiState.update { it.copy(mensaje = null) }
+    fun mensajeMostrado() {
+        _uiState.update { it.copy(mensaje = null) }
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { InicioViewModel(AppContainer.negocioRepository) }
+            initializer {
+                InicioViewModel(AppContainer.negocioRepository)
+            }
         }
     }
 }
