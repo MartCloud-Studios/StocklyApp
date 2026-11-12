@@ -10,6 +10,9 @@ import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaRequest;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaResponse;
 import com.stockly.stocklybackend.catalogo.service.CatalogoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,6 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/negocios/{negocioId}/catalogo")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 public class CatalogoController {
     private final CatalogoService catalogoService;
 
@@ -32,7 +36,17 @@ public class CatalogoController {
         return catalogoService.listarCategorias(negocioId, usuario.id());
     }
 
-    @Operation(summary = "Crear categoría", tags = "Categorías")
+    @Operation(
+            summary = "Crear categoría",
+            tags = "Categorías",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "nombre": "Bebidas"
+                                    }
+                                    """))))
     @PostMapping("/categorias")
     @ResponseStatus(HttpStatus.CREATED)
     public CategoriaResponse crearCategoria(
@@ -42,7 +56,17 @@ public class CatalogoController {
         return catalogoService.crearCategoria(negocioId, usuario.id(), request);
     }
 
-    @Operation(summary = "Actualizar categoría", tags = "Categorías")
+    @Operation(
+            summary = "Actualizar categoría",
+            tags = "Categorías",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "nombre": "Bebidas frías"
+                                    }
+                                    """))))
     @PutMapping("/categorias/{categoriaId}")
     public CategoriaResponse actualizarCategoria(
             @PathVariable Long negocioId,
@@ -77,7 +101,17 @@ public class CatalogoController {
         return catalogoService.listarUnidades(negocioId, usuario.id());
     }
 
-    @Operation(summary = "Crear unidad de medida", tags = "Unidades de medida")
+    @Operation(
+            summary = "Crear unidad de medida",
+            tags = "Unidades de medida",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "nombre": "Kilogramo"
+                                    }
+                                    """))))
     @PostMapping("/unidades-medida")
     @ResponseStatus(HttpStatus.CREATED)
     public UnidadMedidaResponse crearUnidad(
@@ -87,7 +121,17 @@ public class CatalogoController {
         return catalogoService.crearUnidad(negocioId, usuario.id(), request);
     }
 
-    @Operation(summary = "Renombrar unidad de medida", tags = "Unidades de medida")
+    @Operation(
+            summary = "Renombrar unidad de medida",
+            tags = "Unidades de medida",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "nombre": "Kilogramo"
+                                    }
+                                    """))))
     @PutMapping("/unidades-medida/{unidadId}")
     public UnidadMedidaResponse renombrarUnidad(
             @PathVariable Long negocioId, @PathVariable Long unidadId,
@@ -129,7 +173,24 @@ public class CatalogoController {
         return catalogoService.consultarProducto(negocioId, usuario.id(), productoId);
     }
 
-    @Operation(summary = "Crear producto", tags = "Productos")
+    @Operation(
+            summary = "Crear producto",
+            tags = "Productos",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "categoriaId": 1,
+                                      "unidadMedidaId": 1,
+                                      "codigoBarras": "7501234567890",
+                                      "nombre": "Agua mineral",
+                                      "descripcion": "Botella de 1 litro",
+                                      "precioCosto": 10.50,
+                                      "precioVenta": 15.00,
+                                      "stockMinimo": 5.000
+                                    }
+                                    """))))
     @PostMapping("/productos")
     @ResponseStatus(HttpStatus.CREATED)
     public ProductoResponse crearProducto(
@@ -139,7 +200,23 @@ public class CatalogoController {
         return catalogoService.crearProducto(negocioId, usuario.id(), request);
     }
 
-    @Operation(summary = "Actualizar producto", tags = "Productos")
+    @Operation(
+            summary = "Actualizar producto",
+            tags = "Productos",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "categoriaId": 1,
+                                      "codigoBarras": "7501234567890",
+                                      "nombre": "Agua mineral",
+                                      "descripcion": "Botella de 1 litro",
+                                      "precioCosto": 10.50,
+                                      "precioVenta": 15.00,
+                                      "stockMinimo": 5.000
+                                    }
+                                    """))))
     @PutMapping("/productos/{productoId}")
     public ProductoResponse actualizarProducto(
             @PathVariable Long negocioId, @PathVariable Long productoId,

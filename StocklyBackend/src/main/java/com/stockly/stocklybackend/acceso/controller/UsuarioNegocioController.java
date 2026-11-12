@@ -6,6 +6,9 @@ import com.stockly.stocklybackend.acceso.dto.UsuarioNegocioResponse;
 import com.stockly.stocklybackend.acceso.security.AuthenticatedUser;
 import com.stockly.stocklybackend.acceso.service.UsuarioNegocioService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/negocios/{negocioId}/usuarios")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 public class UsuarioNegocioController {
 
     private final UsuarioNegocioService service;
@@ -28,7 +32,18 @@ public class UsuarioNegocioController {
         return service.listar(negocioId, usuario.id());
     }
 
-    @Operation(summary = "Agregar usuario al negocio", tags = "Usuarios del negocio")
+    @Operation(
+            summary = "Agregar usuario al negocio",
+            tags = "Usuarios del negocio",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "email": "vendedor@example.com",
+                                      "rol": "VENDEDOR"
+                                    }
+                                    """))))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioNegocioResponse agregar(@PathVariable Long negocioId,
@@ -37,7 +52,17 @@ public class UsuarioNegocioController {
         return service.agregar(negocioId, usuario.id(), req);
     }
 
-    @Operation(summary = "Cambiar rol de usuario", tags = "Usuarios del negocio")
+    @Operation(
+            summary = "Cambiar rol de usuario",
+            tags = "Usuarios del negocio",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "rol": "ALMACENISTA"
+                                    }
+                                    """))))
     @PutMapping("/{usuarioId}/rol")
     public UsuarioNegocioResponse cambiarRol(@PathVariable Long negocioId,
                                              @PathVariable Long usuarioId,
