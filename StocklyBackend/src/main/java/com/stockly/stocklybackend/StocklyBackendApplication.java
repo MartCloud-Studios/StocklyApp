@@ -3,6 +3,8 @@ package com.stockly.stocklybackend;
 import com.stockly.stocklybackend.acceso.entity.NombreRol;
 import com.stockly.stocklybackend.acceso.entity.Rol;
 import com.stockly.stocklybackend.acceso.repository.RolRepository;
+import com.stockly.stocklybackend.catalogo.entity.UnidadMedida;
+import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -28,4 +30,16 @@ public class StocklyBackendApplication {
         };
     }
 
+    @Bean
+    CommandLineRunner unidadBaseInicial(UnidadMedidaRepository unidadMedidaRepository) {
+        return args -> {
+            if (unidadMedidaRepository
+                    .findByNegocioIsNullAndNombreIgnoreCase("Unidad").isEmpty()) {
+                UnidadMedida unidad = new UnidadMedida();
+                unidad.setNombre("Unidad");
+                unidad.setActivo(true);
+                unidadMedidaRepository.save(unidad);
+            }
+        };
+    }
 }

@@ -8,6 +8,7 @@ import com.stockly.stocklybackend.acceso.service.AuthService;
 import com.stockly.stocklybackend.acceso.service.JwtService;
 import com.stockly.stocklybackend.acceso.service.NegocioService;
 import com.stockly.stocklybackend.acceso.service.UsuarioNegocioService;
+import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -63,6 +64,9 @@ class ApiSecurityTest {
 
     @MockitoBean
     private RolRepository rolRepository;
+
+    @MockitoBean
+    private UnidadMedidaRepository unidadMedidaRepository;
 
     @Test
     void endpointsDeRegistroYLoginSonPublicos() throws Exception {
