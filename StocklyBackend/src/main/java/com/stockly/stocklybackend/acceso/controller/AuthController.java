@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,8 +35,8 @@ public class AuthController {
                                     """))))
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    public LoginResponse registro(@Valid @RequestBody RegistroRequest req) {
-        return authService.registrar(req);
+    public ResponseEntity<LoginResponse> registro(@Valid @RequestBody RegistroRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registrar(req));
     }
 
     @Operation(
@@ -51,7 +52,7 @@ public class AuthController {
                                     }
                                     """))))
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest req) {
-        return authService.login(req);
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req) {
+        return ResponseEntity.ok(authService.login(req));
     }
 }

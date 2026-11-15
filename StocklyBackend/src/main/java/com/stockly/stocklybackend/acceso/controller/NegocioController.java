@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,8 +37,10 @@ public class NegocioController {
                                     """))))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public NegocioResumen crear(@AuthenticationPrincipal AuthenticatedUser usuario,
-                                @Valid @RequestBody NegocioRequest req) {
-        return negocioService.crear(usuario.id(), req);
+    public ResponseEntity<NegocioResumen> crear(
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody NegocioRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(negocioService.crear(usuario.id(), req));
     }
 }

@@ -8,6 +8,8 @@ public record ProductoResponse(
         Long negocioId,
         Long categoriaId,
         String categoriaNombre,
+        Long proveedorId,
+        String proveedorNombre,
         Long unidadMedidaId,
         String unidadMedidaNombre,
         boolean unidadBase,

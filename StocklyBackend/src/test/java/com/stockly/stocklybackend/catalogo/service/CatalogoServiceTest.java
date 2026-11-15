@@ -7,9 +7,11 @@ import com.stockly.stocklybackend.acceso.entity.Rol;
 import com.stockly.stocklybackend.acceso.repository.NegocioUsuarioRepository;
 import com.stockly.stocklybackend.catalogo.dto.CategoriaRequest;
 import com.stockly.stocklybackend.catalogo.entity.Producto;
+import com.stockly.stocklybackend.catalogo.entity.Proveedor;
 import com.stockly.stocklybackend.catalogo.entity.UnidadMedida;
 import com.stockly.stocklybackend.catalogo.repository.CategoriaRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProductoRepository;
+import com.stockly.stocklybackend.catalogo.repository.ProveedorRepository;
 import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,15 +33,17 @@ class CatalogoServiceTest {
     private final UnidadMedidaRepository unidadMedidaRepository =
             mock(UnidadMedidaRepository.class);
     private final ProductoRepository productoRepository = mock(ProductoRepository.class);
+    private final ProveedorRepository proveedorRepository = mock(ProveedorRepository.class);
     private final NegocioUsuarioRepository negocioUsuarioRepository =
             mock(NegocioUsuarioRepository.class);
     private final CatalogoService service = new CatalogoService(categoriaRepository,
-            unidadMedidaRepository, productoRepository, negocioUsuarioRepository);
+            unidadMedidaRepository, productoRepository, proveedorRepository,
+            negocioUsuarioRepository);
 
     @BeforeEach
     void limpiarMocks() {
         org.mockito.Mockito.reset(categoriaRepository, unidadMedidaRepository,
-                productoRepository, negocioUsuarioRepository);
+                productoRepository, proveedorRepository, negocioUsuarioRepository);
     }
 
     @Test
@@ -85,6 +89,19 @@ class CatalogoServiceTest {
                 () -> service.crearCategoria(7L, 4L, new CategoriaRequest("Abarrotes")));
 
         assertEquals(FORBIDDEN, error.getStatusCode());
+    }
+
+    @Test
+    void obtenerProveedorActivoRechazaProveedoresDesactivados() {
+        Proveedor proveedor = new Proveedor();
+        proveedor.setActivo(false);
+        when(proveedorRepository.findByIdAndNegocioId(3L, 7L))
+                .thenReturn(Optional.of(proveedor));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.obtenerProveedorActivo(7L, 3L));
+
+        assertEquals(BAD_REQUEST, error.getStatusCode());
     }
 
     private Producto producto(UnidadMedida unidad) {

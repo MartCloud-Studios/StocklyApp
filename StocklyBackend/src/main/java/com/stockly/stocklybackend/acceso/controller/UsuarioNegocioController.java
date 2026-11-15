@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,9 +28,10 @@ public class UsuarioNegocioController {
 
     @Operation(summary = "Listar usuarios del negocio", tags = "Usuarios del negocio")
     @GetMapping
-    public List<UsuarioNegocioResponse> listar(@PathVariable Long negocioId,
-                                               @AuthenticationPrincipal AuthenticatedUser usuario) {
-        return service.listar(negocioId, usuario.id());
+    public ResponseEntity<List<UsuarioNegocioResponse>> listar(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return ResponseEntity.ok(service.listar(negocioId, usuario.id()));
     }
 
     @Operation(
@@ -46,10 +48,12 @@ public class UsuarioNegocioController {
                                     """))))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UsuarioNegocioResponse agregar(@PathVariable Long negocioId,
-                                          @AuthenticationPrincipal AuthenticatedUser usuario,
-                                          @Valid @RequestBody AgregarUsuarioRequest req) {
-        return service.agregar(negocioId, usuario.id(), req);
+    public ResponseEntity<UsuarioNegocioResponse> agregar(
+            @PathVariable Long negocioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody AgregarUsuarioRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.agregar(negocioId, usuario.id(), req));
     }
 
     @Operation(
@@ -64,18 +68,21 @@ public class UsuarioNegocioController {
                                     }
                                     """))))
     @PutMapping("/{usuarioId}/rol")
-    public UsuarioNegocioResponse cambiarRol(@PathVariable Long negocioId,
-                                             @PathVariable Long usuarioId,
-                                             @AuthenticationPrincipal AuthenticatedUser usuario,
-                                             @Valid @RequestBody CambiarRolRequest req) {
-        return service.cambiarRol(negocioId, usuario.id(), usuarioId, req.rol());
+    public ResponseEntity<UsuarioNegocioResponse> cambiarRol(
+            @PathVariable Long negocioId,
+            @PathVariable Long usuarioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @Valid @RequestBody CambiarRolRequest req) {
+        return ResponseEntity.ok(
+                service.cambiarRol(negocioId, usuario.id(), usuarioId, req.rol()));
     }
 
     @Operation(summary = "Desactivar usuario del negocio", tags = "Usuarios del negocio")
     @PatchMapping("/{usuarioId}/desactivar")
-    public UsuarioNegocioResponse desactivar(@PathVariable Long negocioId,
-                                             @PathVariable Long usuarioId,
-                                             @AuthenticationPrincipal AuthenticatedUser usuario) {
-        return service.desactivar(negocioId, usuario.id(), usuarioId);
+    public ResponseEntity<UsuarioNegocioResponse> desactivar(
+            @PathVariable Long negocioId,
+            @PathVariable Long usuarioId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return ResponseEntity.ok(service.desactivar(negocioId, usuario.id(), usuarioId));
     }
 }

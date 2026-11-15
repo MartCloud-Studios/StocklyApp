@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 
 public record ActualizarProductoRequest(
         Long categoriaId,
+        Long proveedorId,
         @Size(max = 50) String codigoBarras,
         @NotBlank @Size(max = 150) String nombre,
         @Size(max = 500) String descripcion,

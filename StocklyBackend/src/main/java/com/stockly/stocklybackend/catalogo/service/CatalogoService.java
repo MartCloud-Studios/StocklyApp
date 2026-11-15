@@ -8,20 +8,27 @@ import com.stockly.stocklybackend.catalogo.dto.CategoriaRequest;
 import com.stockly.stocklybackend.catalogo.dto.CategoriaResponse;
 import com.stockly.stocklybackend.catalogo.dto.CrearProductoRequest;
 import com.stockly.stocklybackend.catalogo.dto.ProductoResponse;
+import com.stockly.stocklybackend.catalogo.dto.ProveedorRequest;
+import com.stockly.stocklybackend.catalogo.dto.ProveedorResponse;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaRequest;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaResponse;
 import com.stockly.stocklybackend.catalogo.entity.Categoria;
 import com.stockly.stocklybackend.catalogo.entity.Producto;
+import com.stockly.stocklybackend.catalogo.entity.Proveedor;
 import com.stockly.stocklybackend.catalogo.entity.UnidadMedida;
 import com.stockly.stocklybackend.catalogo.repository.CategoriaRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProductoRepository;
+import com.stockly.stocklybackend.catalogo.repository.ProductoSpecs;
+import com.stockly.stocklybackend.catalogo.repository.ProveedorRepository;
 import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.*;
@@ -34,6 +41,7 @@ public class CatalogoService {
     private final CategoriaRepository categoriaRepository;
     private final UnidadMedidaRepository unidadMedidaRepository;
     private final ProductoRepository productoRepository;
+    private final ProveedorRepository proveedorRepository;
     private final NegocioUsuarioRepository negocioUsuarioRepository;
 
     @Transactional(readOnly = true)
@@ -160,9 +168,75 @@ public class CatalogoService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductoResponse> listarProductos(Long negocioId, Long usuarioId) {
+    public List<ProveedorResponse> listarProveedores(Long negocioId, Long usuarioId) {
         exigirLectura(negocioId, usuarioId);
-        return productoRepository.findByNegocioIdOrderByNombreAsc(negocioId).stream()
+        return proveedorRepository.findByNegocioIdOrderByNombreAsc(negocioId).stream()
+                .map(this::aRespuesta)
+                .toList();
+    }
+
+    @Transactional
+    public ProveedorResponse crearProveedor(Long negocioId, Long usuarioId,
+                                            ProveedorRequest request) {
+        NegocioUsuario miembro = exigirEscritura(negocioId, usuarioId);
+        String nombre = limpiar(request.nombre());
+        exigirNombreUnicoProveedor(negocioId, nombre, null);
+
+        Proveedor proveedor = new Proveedor();
+        proveedor.setNegocio(miembro.getNegocio());
+        proveedor.setNombre(nombre);
+        proveedor.setTelefono(limpiarOpcional(request.telefono()));
+        proveedor.setEmail(limpiarOpcional(request.email()));
+        return aRespuesta(proveedorRepository.save(proveedor));
+    }
+
+    @Transactional
+    public ProveedorResponse actualizarProveedor(Long negocioId, Long usuarioId,
+                                                 Long proveedorId,
+                                                 ProveedorRequest request) {
+        exigirEscritura(negocioId, usuarioId);
+        Proveedor proveedor = buscarProveedor(negocioId, proveedorId);
+        String nombre = limpiar(request.nombre());
+        exigirNombreUnicoProveedor(negocioId, nombre, proveedorId);
+
+        proveedor.setNombre(nombre);
+        proveedor.setTelefono(limpiarOpcional(request.telefono()));
+        proveedor.setEmail(limpiarOpcional(request.email()));
+        return aRespuesta(proveedor);
+    }
+
+    @Transactional
+    public ProveedorResponse desactivarProveedor(Long negocioId, Long usuarioId,
+                                                 Long proveedorId) {
+        exigirEscritura(negocioId, usuarioId);
+        Proveedor proveedor = buscarProveedor(negocioId, proveedorId);
+        proveedor.setActivo(false);
+        return aRespuesta(proveedor);
+    }
+
+    @Transactional
+    public ProveedorResponse reactivarProveedor(Long negocioId, Long usuarioId,
+                                                Long proveedorId) {
+        exigirEscritura(negocioId, usuarioId);
+        Proveedor proveedor = buscarProveedor(negocioId, proveedorId);
+        proveedor.setActivo(true);
+        return aRespuesta(proveedor);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductoResponse> listarProductos(Long negocioId, Long usuarioId) {
+        return listarProductos(negocioId, usuarioId, null, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductoResponse> listarProductos(Long negocioId, Long usuarioId,
+                                                  Long proveedorId, Long categoriaId,
+                                                  boolean soloActivos) {
+        exigirLectura(negocioId, usuarioId);
+        return productoRepository
+                .findAll(ProductoSpecs.filtrar(negocioId, proveedorId, categoriaId, soloActivos),
+                        Sort.by(Sort.Direction.ASC, "nombre"))
+                .stream()
                 .map(this::aRespuesta)
                 .toList();
     }
@@ -179,6 +253,11 @@ public class CatalogoService {
         return aRespuesta(buscarProductoActivo(negocioId, productoId));
     }
 
+    @Transactional(readOnly = true)
+    public ProveedorResponse obtenerProveedorActivo(Long negocioId, Long proveedorId) {
+        return aRespuesta(buscarProveedorActivo(negocioId, proveedorId));
+    }
+
     @Transactional
     public ProductoResponse crearProducto(Long negocioId, Long usuarioId,
                                            CrearProductoRequest request) {
@@ -192,6 +271,9 @@ public class CatalogoService {
         Categoria categoria = request.categoriaId() == null
                 ? null
                 : buscarCategoriaActiva(negocioId, request.categoriaId());
+        Proveedor proveedor = request.proveedorId() == null
+                ? null
+                : buscarProveedorActivo(negocioId, request.proveedorId());
         String codigoBarras = limpiarOpcional(request.codigoBarras());
         exigirCodigoBarrasUnico(negocioId, codigoBarras, null);
 
@@ -199,6 +281,7 @@ public class CatalogoService {
         producto.setNegocio(miembro.getNegocio());
         producto.setUnidadMedida(unidad);
         producto.setCategoria(categoria);
+        producto.setProveedor(proveedor);
         aplicarDatosProducto(producto, codigoBarras, request.nombre(),
                 request.descripcion(), request.precioCosto(), request.precioVenta(),
                 request.stockMinimo());
@@ -223,10 +306,19 @@ public class CatalogoService {
                     ? buscarCategoria(negocioId, request.categoriaId())
                     : buscarCategoriaActiva(negocioId, request.categoriaId());
         }
+        Proveedor proveedor = null;
+        if (request.proveedorId() != null) {
+            boolean conservaProveedor = producto.getProveedor() != null
+                    && producto.getProveedor().getId().equals(request.proveedorId());
+            proveedor = conservaProveedor
+                    ? buscarProveedor(negocioId, request.proveedorId())
+                    : buscarProveedorActivo(negocioId, request.proveedorId());
+        }
         String codigoBarras = limpiarOpcional(request.codigoBarras());
         exigirCodigoBarrasUnico(negocioId, codigoBarras, productoId);
 
         producto.setCategoria(categoria);
+        producto.setProveedor(proveedor);
         aplicarDatosProducto(producto, codigoBarras, request.nombre(),
                 request.descripcion(), request.precioCosto(), request.precioVenta(),
                 request.stockMinimo());
@@ -258,6 +350,21 @@ public class CatalogoService {
     public void validarCantidad(Long negocioId, Long productoId, BigDecimal cantidad) {
         Producto producto = buscarProductoActivo(negocioId, productoId);
         validarCantidad(producto.getUnidadMedida(), cantidad);
+    }
+
+    /**
+     * Entry point for purchasing: sets the product cost to the cost of the last purchase.
+     * It does not check roles; the caller already validated permissions.
+     */
+    @Transactional
+    public void actualizarPrecioCosto(Long negocioId, Long productoId, BigDecimal precioCosto) {
+        if (precioCosto == null || precioCosto.signum() < 0
+                || precioCosto.stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(BAD_REQUEST,
+                    "El precio de costo debe ser mayor o igual a cero y admite 2 decimales");
+        }
+        Producto producto = buscarProducto(negocioId, productoId);
+        producto.setPrecioCosto(precioCosto.setScale(2, RoundingMode.UNNECESSARY));
     }
 
     private void validarCantidad(UnidadMedida unidad, BigDecimal cantidad) {
@@ -344,6 +451,21 @@ public class CatalogoService {
         return categoria;
     }
 
+    private Proveedor buscarProveedor(Long negocioId, Long proveedorId) {
+        return proveedorRepository.findByIdAndNegocioId(proveedorId, negocioId)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND,
+                        "Proveedor no encontrado"));
+    }
+
+    private Proveedor buscarProveedorActivo(Long negocioId, Long proveedorId) {
+        Proveedor proveedor = buscarProveedor(negocioId, proveedorId);
+        if (!proveedor.isActivo()) {
+            throw new ResponseStatusException(BAD_REQUEST,
+                    "No se puede asignar un proveedor desactivado");
+        }
+        return proveedor;
+    }
+
     private Producto buscarProducto(Long negocioId, Long productoId) {
         return productoRepository.findByIdAndNegocioId(productoId, negocioId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND,
@@ -375,6 +497,17 @@ public class CatalogoService {
         if (existe) {
             throw new ResponseStatusException(CONFLICT,
                     "Ya existe una medida con ese nombre en el negocio");
+        }
+    }
+
+    private void exigirNombreUnicoProveedor(Long negocioId, String nombre, Long id) {
+        boolean existe = id == null
+                ? proveedorRepository.existsByNegocioIdAndNombreIgnoreCase(negocioId, nombre)
+                : proveedorRepository.existsByNegocioIdAndNombreIgnoreCaseAndIdNot(
+                        negocioId, nombre, id);
+        if (existe) {
+            throw new ResponseStatusException(CONFLICT,
+                    "Ya existe un proveedor con ese nombre en el negocio");
         }
     }
 
@@ -445,12 +578,21 @@ public class CatalogoService {
                 unidad.isActivo(), unidad.getCreatedAt());
     }
 
+    private ProveedorResponse aRespuesta(Proveedor proveedor) {
+        return new ProveedorResponse(proveedor.getId(), proveedor.getNegocio().getId(),
+                proveedor.getNombre(), proveedor.getTelefono(), proveedor.getEmail(),
+                proveedor.isActivo(), proveedor.getCreatedAt());
+    }
+
     private ProductoResponse aRespuesta(Producto producto) {
         Categoria categoria = producto.getCategoria();
+        Proveedor proveedor = producto.getProveedor();
         UnidadMedida unidad = producto.getUnidadMedida();
         return new ProductoResponse(producto.getId(), producto.getNegocio().getId(),
                 categoria == null ? null : categoria.getId(),
                 categoria == null ? null : categoria.getNombre(),
+                proveedor == null ? null : proveedor.getId(),
+                proveedor == null ? null : proveedor.getNombre(),
                 unidad.getId(), unidad.getNombre(), unidad.isBase(),
                 producto.getCodigoBarras(), producto.getNombre(), producto.getDescripcion(),
                 producto.getPrecioCosto(), producto.getPrecioVenta(),
