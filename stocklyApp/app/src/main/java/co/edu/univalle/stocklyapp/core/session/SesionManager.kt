@@ -1,6 +1,6 @@
 package co.edu.univalle.stocklyapp.core.session
 
-import co.edu.univalle.stocklyapp.domain.model.Usuario
+import co.edu.univalle.stocklyapp.core.session.model.Usuario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

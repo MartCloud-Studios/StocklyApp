@@ -2,8 +2,6 @@
 package co.edu.univalle.stocklyapp.core.network
 
 import co.edu.univalle.stocklyapp.core.session.SesionManager
-import co.edu.univalle.stocklyapp.data.remote.AuthApi
-import co.edu.univalle.stocklyapp.data.remote.NegocioApi
 import com.squareup.moshi.Moshi
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -50,19 +48,11 @@ object NetworkModule {
         Moshi.Builder().build()
     }
 
-    private val retrofit: Retrofit by lazy {
+    val retrofit: Retrofit by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
-    }
-
-    val authApi: AuthApi by lazy {
-        retrofit.create(AuthApi::class.java)
-    }
-
-    val negocioApi: NegocioApi by lazy {
-        retrofit.create(NegocioApi::class.java)
     }
 }
