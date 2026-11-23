@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -53,16 +55,20 @@ import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.components.BotonMenuLateral
+import co.edu.univalle.stocklyapp.core.ui.components.MenuLateralDrawer
 
 @Composable
 fun MovimientosScreen(
     onNavegar: (String) -> Unit,
     previewState: MovimientosUiState? = null,
-    viewModel: MovimientosViewModel? = if (previewState == null) viewModel(factory = MovimientosViewModel.Factory) else null
+    viewModel: MovimientosViewModel? = if (previewState == null) viewModel(factory = MovimientosViewModel.Factory) else null,
+    onCerrarSesion: () -> Unit = {}
 ) {
     val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: MovimientosUiState()
     val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
@@ -71,11 +77,17 @@ fun MovimientosScreen(
         }
     }
 
-    Scaffold(
-        bottomBar = { BarraNavegacionInferior(Routes.MOVIMIENTOS, onNavegar) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
+    MenuLateralDrawer(
+        drawerState = drawerState,
+        rutaActual = Routes.MOVIMIENTOS,
+        onNavegar = onNavegar,
+        onCerrarSesion = onCerrarSesion
+    ) {
+        Scaffold(
+            bottomBar = { BarraNavegacionInferior(Routes.MOVIMIENTOS, onNavegar) },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -84,7 +96,8 @@ fun MovimientosScreen(
             EncabezadoModulo(
                 titulo = "Movimientos de inventario",
                 subtitulo = state.nombreNegocio,
-                icono = Icons.Default.SwapHoriz
+                icono = Icons.Default.SwapHoriz,
+                contenidoInicio = { BotonMenuLateral(drawerState) }
             )
 
             SecondaryTabRow(
@@ -145,6 +158,7 @@ fun MovimientosScreen(
                 ) {
                     items(lista, key = { it.id }) { mov ->
                         TarjetaMovimiento(movimiento = mov)
+                        }
                     }
                 }
             }
@@ -196,7 +210,7 @@ private fun TarjetaMovimiento(movimiento: MovimientoInventario) {
                 Spacer(Modifier.height(2.dp))
 
                 Text(
-                    text = "Cantidad: ${movimiento.cantidad} • Stock: ${movimiento.stockAnterior} → ${movimiento.stockResultante}",
+                    text = "Cantidad: ${movimiento.cantidad.toInt()} • Stock: ${movimiento.stockAnterior.toInt()} → ${movimiento.stockResultante.toInt()}",
                     style = MaterialTheme.typography.bodySmall,
                     color = ColoresApp.TextoSecundario
                 )

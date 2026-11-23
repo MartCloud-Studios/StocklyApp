@@ -235,7 +235,9 @@ private fun SeccionDashboardStock(stats: EstadisticasInicio) {
                             ) {
                                 Text(alerta.productoNombre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text(
-                                    "${alerta.cantidadActual} / Mín: ${alerta.cantidadMinima} ${alerta.unidad}",
+                                    "${alerta.cantidadActual.toInt()} / Mín: ${alerta.cantidadMinima.toInt()} ${
+                                        if (alerta.cantidadActual.toInt() == 1) "Unidad" else "Unidades"
+                                    }",
                                     fontWeight = FontWeight.Bold,
                                     color = ColoresApp.Error,
                                     fontSize = 13.sp

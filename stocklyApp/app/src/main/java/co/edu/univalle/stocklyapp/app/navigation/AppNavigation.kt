@@ -67,6 +67,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
     }
 
     val cerrarSesion: () -> Unit = {
+        SesionManager.cerrar()
         navController.navigate(Routes.MAIN) {
             popUpTo(0) { inclusive = true }
         }
@@ -136,24 +137,34 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         composable(Routes.INVENTARIO) {
             if (PermisosNegocio.puedeConsultar(rolActual)) InventarioScreen(
                 onNavegar = navegarInferior,
-                onIrAVentas = { navegarInferior(Routes.VENTAS) }
+                onIrAVentas = { navegarInferior(Routes.VENTAS) },
+                onCerrarSesion = cerrarSesion
             ) else PantallaPendiente("Inventario", Routes.INVENTARIO, navegarInferior)
         }
 
         composable(Routes.COMPRAS) {
-            if (PermisosNegocio.puedeConsultarCompras(rolActual)) ComprasScreen(onNavegar = navegarInferior)
+            if (PermisosNegocio.puedeConsultarCompras(rolActual)) ComprasScreen(
+                onNavegar = navegarInferior,
+                onCerrarSesion = cerrarSesion
+            )
             else PantallaPendiente("Compras", Routes.COMPRAS, navegarInferior)
         }
 
         composable(Routes.VENTAS) {
             val rolNormalizado = rolActual?.trim()?.uppercase()
             if (rolNormalizado == "VENDEDOR" || rolNormalizado == "PROPIETARIO") {
-                VentasScreen(onNavegar = navegarInferior)
+                VentasScreen(
+                    onNavegar = navegarInferior,
+                    onCerrarSesion = cerrarSesion
+                )
             } else PantallaPendiente("Ventas", Routes.VENTAS, navegarInferior)
         }
 
         composable(Routes.MOVIMIENTOS) {
-            if (PermisosNegocio.puedeConsultar(rolActual)) MovimientosScreen(onNavegar = navegarInferior)
+            if (PermisosNegocio.puedeConsultar(rolActual)) MovimientosScreen(
+                onNavegar = navegarInferior,
+                onCerrarSesion = cerrarSesion
+            )
             else PantallaPendiente("Movimientos", Routes.MOVIMIENTOS, navegarInferior)
         }
 

@@ -29,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -43,6 +44,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +69,8 @@ import co.edu.univalle.stocklyapp.features.ventas.domain.model.ItemVenta
 import co.edu.univalle.stocklyapp.features.ventas.domain.model.MetodoPago
 import co.edu.univalle.stocklyapp.features.ventas.domain.model.Venta
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.components.BotonMenuLateral
+import co.edu.univalle.stocklyapp.core.ui.components.MenuLateralDrawer
 import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
@@ -76,11 +80,13 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 fun VentasScreen(
     onNavegar: (String) -> Unit,
     previewState: VentasUiState? = null,
-    viewModel: VentasViewModel? = if (previewState == null) viewModel(factory = VentasViewModel.Factory) else null
+    viewModel: VentasViewModel? = if (previewState == null) viewModel(factory = VentasViewModel.Factory) else null,
+    onCerrarSesion: () -> Unit = {}
 ) {
     val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: VentasUiState()
     val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
@@ -89,11 +95,17 @@ fun VentasScreen(
         }
     }
 
-    Scaffold(
-        bottomBar = { BarraNavegacionInferior(Routes.VENTAS, onNavegar) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
+    MenuLateralDrawer(
+        drawerState = drawerState,
+        rutaActual = Routes.VENTAS,
+        onNavegar = onNavegar,
+        onCerrarSesion = onCerrarSesion
+    ) {
+        Scaffold(
+            bottomBar = { BarraNavegacionInferior(Routes.VENTAS, onNavegar) },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -102,7 +114,8 @@ fun VentasScreen(
             EncabezadoModulo(
                 titulo = "Ventas",
                 subtitulo = state.nombreNegocio,
-                icono = Icons.Default.PointOfSale
+                icono = Icons.Default.PointOfSale,
+                contenidoInicio = { BotonMenuLateral(drawerState) }
             )
 
             LazyColumn(
@@ -138,6 +151,7 @@ fun VentasScreen(
 
                 items(state.ventasHistorial, key = { it.id }) { venta ->
                     TarjetaHistorialVenta(venta = venta)
+                    }
                 }
             }
         }

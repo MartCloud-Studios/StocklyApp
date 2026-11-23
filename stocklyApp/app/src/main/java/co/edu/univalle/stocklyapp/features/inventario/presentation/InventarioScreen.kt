@@ -40,6 +40,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -56,6 +57,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +84,8 @@ import co.edu.univalle.stocklyapp.app.navigation.BarraNavegacionInferior
 import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
 import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.components.BotonMenuLateral
+import co.edu.univalle.stocklyapp.core.ui.components.MenuLateralDrawer
 import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
@@ -92,11 +96,13 @@ fun InventarioScreen(
     onNavegar: (String) -> Unit,
     onIrAVentas: () -> Unit,
     previewState: InventarioUiState? = null,
-    viewModel: InventarioViewModel? = if (previewState == null) viewModel(factory = InventarioViewModel.Factory) else null
+    viewModel: InventarioViewModel? = if (previewState == null) viewModel(factory = InventarioViewModel.Factory) else null,
+    onCerrarSesion: () -> Unit = {}
 ) {
     val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: InventarioUiState()
     val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
@@ -105,22 +111,28 @@ fun InventarioScreen(
         }
     }
 
-    Scaffold(
-        bottomBar = { BarraNavegacionInferior(Routes.INVENTARIO, onNavegar) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            if (state.esAlmacenista) {
-                FloatingActionButton(
-                    onClick = { viewModel?.abrirCrearProducto() },
-                    containerColor = ColoresApp.VerdeBoton,
-                    contentColor = Color.White
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Nuevo Producto")
+    MenuLateralDrawer(
+        drawerState = drawerState,
+        rutaActual = Routes.INVENTARIO,
+        onNavegar = onNavegar,
+        onCerrarSesion = onCerrarSesion
+    ) {
+        Scaffold(
+            bottomBar = { BarraNavegacionInferior(Routes.INVENTARIO, onNavegar) },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            floatingActionButton = {
+                if (state.esAlmacenista) {
+                    FloatingActionButton(
+                        onClick = { viewModel?.abrirCrearProducto() },
+                        containerColor = ColoresApp.VerdeBoton,
+                        contentColor = Color.White
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Nuevo Producto")
+                    }
                 }
             }
-        }
-    ) { padding ->
-        Column(
+        ) { padding ->
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -131,6 +143,7 @@ fun InventarioScreen(
                 titulo = "Catálogo e inventario",
                 subtitulo = state.nombreNegocio,
                 icono = Icons.Default.Category,
+                contenidoInicio = { BotonMenuLateral(drawerState) },
                 contenidoFinal = {
                     if (state.esAlmacenista) {
                         OutlinedButton(
@@ -265,6 +278,7 @@ fun InventarioScreen(
             }
         }
     }
+    }
 
     // Diálogos de Gestión
     if (viewModel != null) {
@@ -348,14 +362,14 @@ private fun TarjetaProducto(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Disponible: ${producto.cantidadDisponible} ${producto.unidadMedida.abreviatura}",
+                        text = "Disponible: ${producto.cantidadDisponible.toInt()} ${if (producto.cantidadDisponible.toInt() == 1) "Unidad" else "Unidades"}",
                         fontWeight = FontWeight.SemiBold,
                         color = if (producto.bajoStock) ColoresApp.Error else Color.Unspecified
                     )
                 }
 
                 Text(
-                    text = "Mín: ${producto.cantidadMinima}",
+                    text = "Mín: ${producto.cantidadMinima.toInt()}",
                     style = MaterialTheme.typography.bodySmall,
                     color = ColoresApp.TextoSecundario
                 )
@@ -545,7 +559,7 @@ private fun DialogoFormularioProducto(
                 ?: 1L
         )
     }
-    var cantidadMinima by remember { mutableStateOf(productoExistente?.cantidadMinima?.toString() ?: "5") }
+    var cantidadMinima by remember {mutableStateOf(productoExistente?.cantidadMinima?.toInt()?.toString() ?: "5") }
     var costo by remember { mutableStateOf(productoExistente?.costoActual?.toString() ?: "0") }
     var precio by remember { mutableStateOf(productoExistente?.precioVenta?.toString() ?: "0") }
     var descripcion by remember { mutableStateOf(productoExistente?.descripcion.orEmpty()) }
@@ -772,7 +786,7 @@ private fun DialogoReabastecimientoRapido(
         title = { Text("Reabastecer: ${producto.nombre}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Stock actual: ${producto.cantidadDisponible} ${producto.unidadMedida.abreviatura}")
+                Text("Stock actual: ${producto.cantidadDisponible.toInt()} ${producto.unidadMedida.abreviatura}")
                 OutlinedTextField(
                     value = cantidad,
                     onValueChange = { cantidad = it },
@@ -806,17 +820,23 @@ private fun DialogoAjusteInventario(
     onCancelar: () -> Unit,
     onConfirmar: (Float, String?) -> Unit
 ) {
-    var cantidadReal by remember { mutableStateOf(producto.cantidadDisponible.toString()) }
+    var cantidadReal by remember {
+        mutableStateOf(producto.cantidadDisponible.toInt().toString())
+    }
     var motivo by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCancelar,
         title = { Text("Ajustar: ${producto.nombre}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Stock en sistema: ${producto.cantidadDisponible} ${producto.unidadMedida.abreviatura}")
+                Text("Stock en sistema: ${producto.cantidadDisponible.toInt()} ${producto.unidadMedida.abreviatura}")
                 OutlinedTextField(
                     value = cantidadReal,
-                    onValueChange = { cantidadReal = it },
+                    onValueChange = { nuevoValor ->
+                        if (nuevoValor.isEmpty() || nuevoValor.all { it.isDigit() }) {
+                            cantidadReal = nuevoValor
+                        }
+                    },
                     label = { Text("Cantidad real contada") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -833,7 +853,7 @@ private fun DialogoAjusteInventario(
             BotonConfirmar(
                 texto = "Guardar ajuste",
                 onClick = {
-                    onConfirmar(cantidadReal.toFloatOrNull() ?: -1f, motivo.ifBlank { null })
+                    onConfirmar(cantidadReal.toIntOrNull()?.toFloat() ?: -1f, motivo.ifBlank { null })
                 }
             )
         },
@@ -905,7 +925,7 @@ private fun InventarioScreenPreview() {
                         nombre = "Arroz Diana 1kg",
                         codigoBarras = "770123456789",
                         etiqueta = catGranos,
-                        unidadMedida = unidadKg,
+                        unidadMedida = unidadUn,
                         cantidadDisponible = 3f,
                         cantidadMinima = 10f,
                         costoActual = 3200.0,

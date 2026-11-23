@@ -29,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -43,6 +44,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,6 +72,8 @@ import co.edu.univalle.stocklyapp.features.inventario.domain.model.UnidadMedida
 import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
 import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.components.BotonMenuLateral
+import co.edu.univalle.stocklyapp.core.ui.components.MenuLateralDrawer
 import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
@@ -79,11 +83,13 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 fun ComprasScreen(
     onNavegar: (String) -> Unit,
     previewState: ComprasUiState? = null,
-    viewModel: ComprasViewModel? = if (previewState == null) viewModel(factory = ComprasViewModel.Factory) else null
+    viewModel: ComprasViewModel? = if (previewState == null) viewModel(factory = ComprasViewModel.Factory) else null,
+    onCerrarSesion: () -> Unit = {}
 ) {
     val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: ComprasUiState()
     val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
@@ -92,11 +98,17 @@ fun ComprasScreen(
         }
     }
 
-    Scaffold(
-        bottomBar = { BarraNavegacionInferior(Routes.COMPRAS, onNavegar) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
+    MenuLateralDrawer(
+        drawerState = drawerState,
+        rutaActual = Routes.COMPRAS,
+        onNavegar = onNavegar,
+        onCerrarSesion = onCerrarSesion
+    ) {
+        Scaffold(
+            bottomBar = { BarraNavegacionInferior(Routes.COMPRAS, onNavegar) },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -105,7 +117,8 @@ fun ComprasScreen(
             EncabezadoModulo(
                 titulo = "Compras",
                 subtitulo = state.nombreNegocio,
-                icono = Icons.Default.LocalShipping
+                icono = Icons.Default.LocalShipping,
+                contenidoInicio = { BotonMenuLateral(drawerState) }
             )
 
             LazyColumn(
@@ -146,6 +159,7 @@ fun ComprasScreen(
                 } else {
                     items(state.comprasHistorial, key = { it.id }) { compra ->
                         TarjetaHistorialCompra(compra = compra)
+                        }
                     }
                 }
             }

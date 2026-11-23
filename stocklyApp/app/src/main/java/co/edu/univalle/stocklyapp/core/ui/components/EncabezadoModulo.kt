@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material3.Icon
@@ -18,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,11 +28,11 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 
 @Composable
 fun EncabezadoModulo(
+    modifier: Modifier = Modifier,
     titulo: String,
     subtitulo: String,
     icono: ImageVector? = null,
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
+    shape: Shape = RectangleShape,
     contenidoInicio: (@Composable () -> Unit)? = null,
     contenidoFinal: (@Composable () -> Unit)? = null
 ) {

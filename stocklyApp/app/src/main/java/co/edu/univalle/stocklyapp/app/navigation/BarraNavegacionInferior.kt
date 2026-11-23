@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import co.edu.univalle.stocklyapp.core.session.PermisosNegocio
 import co.edu.univalle.stocklyapp.core.session.SesionManager
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
@@ -53,9 +51,10 @@ fun BarraNavegacionInferior(
     val esPreview = LocalInspectionMode.current
 
     val destinos = if (esPreview) {
-        listOf(DestinoInferior.INICIO, DestinoInferior.INVENTARIO, DestinoInferior.MOVIMIENTOS)
+        DestinoInferior.entries.toList()
     } else {
         val clave = rol?.trim()?.uppercase()
+
         when (clave) {
             "PROPIETARIO" -> listOf(
                 DestinoInferior.INICIO,
@@ -64,18 +63,21 @@ fun BarraNavegacionInferior(
                 DestinoInferior.COMPRAS,
                 DestinoInferior.VENTAS
             )
+
             "VENDEDOR" -> listOf(
                 DestinoInferior.INICIO,
                 DestinoInferior.INVENTARIO,
                 DestinoInferior.MOVIMIENTOS,
                 DestinoInferior.VENTAS
             )
+
             "ALMACENISTA" -> listOf(
                 DestinoInferior.INICIO,
                 DestinoInferior.INVENTARIO,
                 DestinoInferior.MOVIMIENTOS,
                 DestinoInferior.COMPRAS
             )
+
             else -> listOf(DestinoInferior.INICIO)
         }
     }

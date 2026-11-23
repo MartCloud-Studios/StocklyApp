@@ -21,7 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -273,6 +273,7 @@ fun SeccionAnadirUsuario(
     }
 }
 
+
 @Composable
 fun FilaUsuario(
     usuario: UsuarioNegocio,
@@ -288,7 +289,9 @@ fun FilaUsuario(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AvatarInicial(nombre = usuario.nombre)
+
         Spacer(Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = usuario.nombre,
@@ -297,6 +300,7 @@ fun FilaUsuario(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
             Text(
                 text = usuario.correo,
                 style = MaterialTheme.typography.bodySmall,
@@ -305,22 +309,37 @@ fun FilaUsuario(
                 overflow = TextOverflow.Ellipsis
             )
         }
+
         Spacer(Modifier.width(8.dp))
+
         if (puedeAdministrar) {
-            Column(horizontalAlignment = Alignment.End) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedButton(
                     onClick = onRolClick,
                     enabled = enabled,
                     shape = RoundedCornerShape(6.dp),
                     border = BorderStroke(1.dp, ColoresApp.AzulEnlace),
-                    contentPadding = PaddingValues(start = 12.dp, end = 4.dp)
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 4.dp
+                    )
                 ) {
                     Text(usuario.rol.etiqueta.lowercase())
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Cambiar rol")
-                }
-                IconButton(onClick = onEliminar, enabled = enabled) {
+
                     Icon(
-                        Icons.Default.DeleteOutline,
+                        Icons.Default.ArrowDropDown,
+                        contentDescription = "Cambiar rol"
+                    )
+                }
+
+                IconButton(
+                    onClick = onEliminar,
+                    enabled = enabled
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
                         contentDescription = "Eliminar colaborador",
                         tint = ColoresApp.Error
                     )
@@ -336,6 +355,7 @@ fun FilaUsuario(
         }
     }
 }
+
 
 @Preview(
     showBackground = true,
