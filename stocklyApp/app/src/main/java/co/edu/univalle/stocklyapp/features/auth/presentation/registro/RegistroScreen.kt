@@ -42,9 +42,11 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 fun RegistroScreen(
     onRegistroExitoso: () -> Unit,
     onIrALogin: () -> Unit,
-    viewModel: RegistroViewModel = viewModel(factory = RegistroViewModel.Factory)
+    previewState: RegistroUiState? = null,
+    viewModel: RegistroViewModel? = if (previewState == null) viewModel(factory = RegistroViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: RegistroUiState()
+    val state = previewState ?: stateReal
 
     LaunchedEffect(state.registroExitoso) {
         if (state.registroExitoso) onRegistroExitoso()
@@ -82,14 +84,14 @@ fun RegistroScreen(
 
         CampoTexto(
             valor = state.nombreUsuario,
-            onValorChange = viewModel::onNombreUsuarioChange,
+            onValorChange = { viewModel?.onNombreUsuarioChange(it) },
             etiqueta = "Nombre de usuario",
             error = state.errorNombreUsuario,
             enabled = !state.cargando
         )
         CampoTexto(
             valor = state.correo,
-            onValorChange = viewModel::onCorreoChange,
+            onValorChange = { viewModel?.onCorreoChange(it) },
             etiqueta = "Correo electrónico",
             error = state.errorCorreo,
             keyboardType = KeyboardType.Email,
@@ -97,25 +99,25 @@ fun RegistroScreen(
         )
         CampoContrasena(
             valor = state.contrasena,
-            onValorChange = viewModel::onContrasenaChange,
+            onValorChange = { viewModel?.onContrasenaChange(it) },
             etiqueta = "Contraseña",
             error = state.errorContrasena,
             enabled = !state.cargando
         )
         CampoContrasena(
             valor = state.confirmarContrasena,
-            onValorChange = viewModel::onConfirmarContrasenaChange,
+            onValorChange = { viewModel?.onConfirmarContrasenaChange(it) },
             etiqueta = "Confirmar contraseña",
             error = state.errorConfirmarContrasena,
             enabled = !state.cargando
         )
         CampoTexto(
             valor = state.nombreNegocio,
-            onValorChange = viewModel::onNombreNegocioChange,
+            onValorChange = { viewModel?.onNombreNegocioChange(it) },
             etiqueta = "Nombre de tu negocio",
             error = state.errorNombreNegocio,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { viewModel.registrar() }),
+            keyboardActions = KeyboardActions(onDone = { viewModel?.registrar() }),
             enabled = !state.cargando
         )
 
@@ -127,7 +129,7 @@ fun RegistroScreen(
         ) {
             Checkbox(
                 checked = state.aceptaCondiciones,
-                onCheckedChange = viewModel::onAceptaCondicionesChange,
+                onCheckedChange = { viewModel?.onAceptaCondicionesChange(it) },
                 enabled = !state.cargando
             )
             Text(
@@ -136,7 +138,7 @@ fun RegistroScreen(
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .clickable(enabled = !state.cargando) {
-                        viewModel.onAceptaCondicionesChange(!state.aceptaCondiciones)
+                        viewModel?.onAceptaCondicionesChange(!state.aceptaCondiciones)
                     }
             )
         }
@@ -164,7 +166,7 @@ fun RegistroScreen(
 
         BotonVerde(
             texto = "Registrarse",
-            onClick = viewModel::registrar,
+            onClick = { viewModel?.registrar() },
             cargando = state.cargando
         )
 
@@ -188,7 +190,15 @@ private fun RegistroScreenPreview() {
     StocklyAppTheme {
         RegistroScreen(
             onRegistroExitoso = {},
-            onIrALogin = {}
+            onIrALogin = {},
+            previewState = RegistroUiState(
+                nombreUsuario = "Oscar Martínez",
+                correo = "oscar@ejemplo.com",
+                contrasena = "123456",
+                confirmarContrasena = "123456",
+                nombreNegocio = "Abarrotes La Esquina",
+                aceptaCondiciones = true
+            )
         )
     }
 }

@@ -159,12 +159,51 @@ class VentasViewModel : ViewModel() {
             return
         }
         viewModelScope.launch {
-            when (val result = safeApiCall {
+            val stockActual = when (val result = safeApiCall {
+                inventarioApi.stock(negocioId).associateBy { it.productoId }
+            }) {
+                is Resource.Success -> result.data
+                is Resource.Error -> {
+                    _uiState.update { it.copy(mensaje = result.message) }
+                    return@launch
+                }
+            }
+            val productosActualizados = _uiState.value.productosDisponibles.map { producto ->
+                producto.copy(
+                    cantidadDisponible = (stockActual[producto.id]?.cantidad ?: 0.0).toFloat()
+                )
+            }
+            val productosPorId = productosActualizados.associateBy { it.id }
+            val carritoActualizado = _uiState.value.itemsCarrito.map { item ->
+                item.copy(producto = productosPorId[item.producto.id] ?: item.producto)
+            }
+            _uiState.update {
+                it.copy(productosDisponibles = productosActualizados, itemsCarrito = carritoActualizado)
+            }
+            val productoSinStock = carritoActualizado.firstOrNull {
+                it.cantidad > it.producto.cantidadDisponible
+            }
+            if (productoSinStock != null) {
+                _uiState.update {
+                    it.copy(
+                        mensaje = "Stock insuficiente de '${productoSinStock.producto.nombre}'. " +
+                                "Disponible: ${productoSinStock.producto.cantidadDisponible}"
+                    )
+                }
+                return@launch
+            }
+            when (val result = safeApiCall(mensajePorCodigo = { codigo ->
+                when (codigo) {
+                    409 -> "Stock insuficiente para completar la venta"
+                    400 -> "La venta contiene una cantidad inválida o un producto sin precio"
+                    else -> null
+                }
+            }) {
                 api.registrar(
                     negocioId,
                     CrearVentaDto(
                         metodoPago = metodoPago.name,
-                        lineas = state.itemsCarrito.map {
+                        lineas = carritoActualizado.map {
                             LineaVentaDto(it.producto.id, it.cantidad.toDouble())
                         }
                     )

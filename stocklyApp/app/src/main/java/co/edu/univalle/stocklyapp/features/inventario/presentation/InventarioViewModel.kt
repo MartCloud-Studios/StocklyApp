@@ -150,6 +150,19 @@ class InventarioViewModel : ViewModel() {
     fun cambiarEstadoProducto(producto: Producto) {
         val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
         if (!puedeEscribir()) return
+        if (producto.activo) {
+            _uiState.update { it.copy(dialogo = DialogoInventario.ConfirmarInactivar(producto)) }
+            return
+        }
+        ejecutarCambioEstado(negocioId, producto)
+    }
+
+    fun confirmarInactivar(producto: Producto) {
+        val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
+        ejecutarCambioEstado(negocioId, producto)
+    }
+
+    private fun ejecutarCambioEstado(negocioId: Long, producto: Producto) {
         viewModelScope.launch {
             when (val result = safeApiCall {
                 if (producto.activo) catalogoApi.desactivarProducto(negocioId, producto.id)
@@ -182,6 +195,12 @@ class InventarioViewModel : ViewModel() {
     fun abrirAjuste(producto: Producto) {
         if (!puedeEscribir()) return
         _uiState.update { it.copy(dialogo = DialogoInventario.AjustarStock(producto)) }
+    }
+
+    fun abrirDetallesProducto(producto: Producto) {
+        val rol = SesionManager.usuario.value?.negocioActual?.rol
+        if (!rol.equals("VENDEDOR", ignoreCase = true)) return
+        _uiState.update { it.copy(dialogo = DialogoInventario.VerDetalles(producto)) }
     }
 
     fun cerrarDialogo() {

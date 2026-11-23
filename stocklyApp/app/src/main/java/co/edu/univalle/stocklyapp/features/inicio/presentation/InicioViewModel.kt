@@ -26,6 +26,8 @@ class InicioViewModel(
 
     private val _uiState = MutableStateFlow(InicioUiState())
     val uiState: StateFlow<InicioUiState> = _uiState.asStateFlow()
+    private var solicitudEstadisticas = 0L
+    private var inicioYaMostrado = false
 
     init {
         cargarInicial()
@@ -35,7 +37,19 @@ class InicioViewModel(
         val usuario = SesionManager.usuario.value
         val negocio = usuario?.negocioActual
         if (usuario == null || negocio == null) {
-            _uiState.update { it.copy(sinSesion = true, cargandoLista = false) }
+            _uiState.update {
+                it.copy(
+                    sinSesion = true,
+                    cargandoLista = false,
+                    nombreUsuario = "",
+                    correoUsuario = "",
+                    nombreNegocio = "",
+                    rolActual = "",
+                    puedeAdministrarUsuarios = false,
+                    usuariosNegocio = emptyList(),
+                    estadisticasDashboard = null
+                )
+            }
         } else {
             val puedeAdministrar = negocio.rol.equals("PROPIETARIO", ignoreCase = true)
             _uiState.update {
@@ -45,19 +59,27 @@ class InicioViewModel(
                     nombreNegocio = negocio.nombre,
                     rolActual = negocio.rol.lowercase().replace('_', ' '),
                     puedeAdministrarUsuarios = puedeAdministrar,
-                    cargandoLista = puedeAdministrar
+                    cargandoLista = true,
+                    usuariosNegocio = emptyList(),
+                    estadisticasDashboard = null,
+                    errorLista = null
                 )
             }
-            if (puedeAdministrar) {
-                cargarUsuarios()
-            }
+            cargarUsuarios(mostrarCarga = true)
             cargarEstadisticasDashboard(negocio.negocioId)
         }
     }
 
     private fun cargarEstadisticasDashboard(negocioId: Long) {
+        val usuarioId = SesionManager.usuario.value?.id
+        val solicitudActual = ++solicitudEstadisticas
         viewModelScope.launch {
-            when (val result = EstadisticasInicioRepository.cargar(negocioId)) {
+            val result = EstadisticasInicioRepository.cargar(negocioId)
+            if (solicitudActual != solicitudEstadisticas ||
+                SesionManager.usuario.value?.id != usuarioId ||
+                SesionManager.usuario.value?.negocioActualId != negocioId
+            ) return@launch
+            when (result) {
                 is Resource.Success -> _uiState.update {
                     it.copy(estadisticasDashboard = result.data, mensaje = null)
                 }
@@ -66,13 +88,31 @@ class InicioViewModel(
         }
     }
 
+    fun refrescarEstadisticasDashboard() {
+        val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
+        cargarEstadisticasDashboard(negocioId)
+    }
+
+    fun alMostrarInicio() {
+        if (inicioYaMostrado) {
+            refrescarEstadisticasDashboard()
+        } else {
+            inicioYaMostrado = true
+        }
+    }
+
     fun cargarUsuarios(mostrarCarga: Boolean = true) {
-        if (!_uiState.value.puedeAdministrarUsuarios) return
+        val usuario = SesionManager.usuario.value ?: return
+        val negocioId = usuario.negocioActualId
         viewModelScope.launch {
             _uiState.update {
                 it.copy(cargandoLista = mostrarCarga || it.usuariosNegocio.isEmpty(), errorLista = null)
             }
-            when (val r = repository.obtenerUsuariosNegocio()) {
+            val r = repository.obtenerUsuariosNegocio()
+            if (SesionManager.usuario.value?.id != usuario.id ||
+                SesionManager.usuario.value?.negocioActualId != negocioId
+            ) return@launch
+            when (r) {
                 is Resource.Success ->
                     _uiState.update { it.copy(cargandoLista = false, usuariosNegocio = r.data) }
                 is Resource.Error ->
@@ -140,6 +180,33 @@ class InicioViewModel(
     fun abrirCambiarRol(u: UsuarioNegocio) {
         _uiState.update { it.copy(dialogo = DialogoInicio.CambiarRol(u)) }
     }
+
+    fun abrirEliminarUsuario(u: UsuarioNegocio) {
+        if (!puedeAdministrarUsuarios()) return
+        _uiState.update { it.copy(dialogo = DialogoInicio.ConfirmarEliminarUsuario(u)) }
+    }
+
+    fun eliminarUsuario(usuario: UsuarioNegocio) {
+        if (!puedeAdministrarUsuarios()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(ocupado = true) }
+            when (val r = repository.eliminarUsuario(usuario.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(ocupado = false, dialogo = null, mensaje = "Colaborador eliminado")
+                    }
+                    cargarUsuarios(mostrarCarga = false)
+                }
+                is Resource.Error -> _uiState.update {
+                    it.copy(ocupado = false, dialogo = null, mensaje = r.message)
+                }
+            }
+        }
+    }
+
+    private fun puedeAdministrarUsuarios(): Boolean =
+        SesionManager.usuario.value?.negocioActual?.rol
+            ?.equals("PROPIETARIO", ignoreCase = true) == true
 
     fun cambiarRol(nuevoRol: Rol) {
         val dialogo = _uiState.value.dialogo as? DialogoInicio.CambiarRol ?: return

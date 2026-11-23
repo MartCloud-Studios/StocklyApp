@@ -1,8 +1,8 @@
 package co.edu.univalle.stocklyapp.features.compras.presentation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,7 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -61,11 +59,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import co.edu.univalle.stocklyapp.app.navigation.BarraNavegacionInferior
 import co.edu.univalle.stocklyapp.features.compras.domain.model.Compra
 import co.edu.univalle.stocklyapp.features.compras.domain.model.EstadoCompra
-import co.edu.univalle.stocklyapp.features.inventario.domain.model.Producto
+import co.edu.univalle.stocklyapp.features.compras.domain.model.ItemCompra
 import co.edu.univalle.stocklyapp.features.compras.domain.model.Proveedor
-import co.edu.univalle.stocklyapp.app.navigation.BarraNavegacionInferior
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.Etiqueta
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.Producto
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.UnidadMedida
 import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
 import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
@@ -76,15 +77,17 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 @Composable
 fun ComprasScreen(
     onNavegar: (String) -> Unit,
-    viewModel: ComprasViewModel = viewModel(factory = ComprasViewModel.Factory)
+    previewState: ComprasUiState? = null,
+    viewModel: ComprasViewModel? = if (previewState == null) viewModel(factory = ComprasViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: ComprasUiState()
+    val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.mensajeMostrado()
+            viewModel?.mensajeMostrado()
         }
     }
 
@@ -92,45 +95,57 @@ fun ComprasScreen(
         bottomBar = { BarraNavegacionInferior(Routes.COMPRAS, onNavegar) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8F9FA)),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .background(Color(0xFFF8F9FA))
         ) {
-            item {
-                EncabezadoModulo(
-                    titulo = "Compras",
-                    subtitulo = state.nombreNegocio,
-                    icono = Icons.Default.LocalShipping
-                )
-            }
+            EncabezadoModulo(
+                titulo = "Compras",
+                subtitulo = state.nombreNegocio,
+                icono = Icons.Default.LocalShipping
+            )
 
-            if (state.puedeConsultar) {
-                item {
-                    FormularioNuevaCompra(state = state, viewModel = viewModel)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (state.puedeConsultar) {
+                    item {
+                        FormularioNuevaCompra(
+                            state = state,
+                            onSeleccionarProveedor = { viewModel?.seleccionarProveedor(it) },
+                            onAbrirCrearProveedor = { viewModel?.abrirCrearProveedor() },
+                            onNumeroFacturaChange = { viewModel?.onNumeroFacturaChange(it) },
+                            onAgregarProducto = { p, c, cost -> viewModel?.agregarProductoACompra(p, c, cost) },
+                            onEliminarItem = { viewModel?.eliminarItemCompra(it) },
+                            onRegistrarCompra = { viewModel?.registrarCompra() }
+                        )
+                    }
+                } else {
+                    item { Text("No tienes permiso para consultar compras.") }
                 }
-            } else {
-                item { Text("No tienes permiso para consultar compras.") }
-            }
 
-            // Historial de Compras
-            item {
-                Text(
-                    text = "Historial de Compras / Reabastecimiento",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
+                // Historial de Compras
+                item {
+                    Text(
+                        text = "Historial de Compras / Reabastecimiento",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
 
-            if (state.comprasHistorial.isEmpty() && !state.cargando) {
-                item { Text("No hay compras registradas.") }
-            } else {
-                items(state.comprasHistorial, key = { it.id }) { compra ->
-                    TarjetaHistorialCompra(compra = compra)
+                if (state.comprasHistorial.isEmpty() && !state.cargando) {
+                    item { Text("No hay compras registradas.") }
+                } else {
+                    items(state.comprasHistorial, key = { it.id }) { compra ->
+                        TarjetaHistorialCompra(compra = compra)
+                    }
                 }
             }
         }
@@ -138,8 +153,8 @@ fun ComprasScreen(
 
     if (state.mostrandoCrearProveedor) {
         DialogoCrearProveedor(
-            onCancelar = viewModel::cerrarCrearProveedor,
-            onGuardar = viewModel::guardarProveedor
+            onCancelar = { viewModel?.cerrarCrearProveedor() },
+            onGuardar = { nom, tel, em -> viewModel?.guardarProveedor(nom, tel, em) }
         )
     }
 }
@@ -148,7 +163,12 @@ fun ComprasScreen(
 @Composable
 private fun FormularioNuevaCompra(
     state: ComprasUiState,
-    viewModel: ComprasViewModel
+    onSeleccionarProveedor: (Proveedor) -> Unit,
+    onAbrirCrearProveedor: () -> Unit,
+    onNumeroFacturaChange: (String) -> Unit,
+    onAgregarProducto: (Producto, Float, Double) -> Unit,
+    onEliminarItem: (Int) -> Unit,
+    onRegistrarCompra: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -194,7 +214,7 @@ private fun FormularioNuevaCompra(
                             DropdownMenuItem(
                                 text = { Text(p.nombre) },
                                 onClick = {
-                                    viewModel.seleccionarProveedor(p)
+                                    onSeleccionarProveedor(p)
                                     expProv = false
                                 }
                             )
@@ -205,7 +225,7 @@ private fun FormularioNuevaCompra(
                 Spacer(Modifier.width(8.dp))
 
                 IconButton(
-                    onClick = viewModel::abrirCrearProveedor,
+                    onClick = onAbrirCrearProveedor,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     Icon(Icons.Default.AddBusiness, contentDescription = "Nuevo Proveedor", tint = ColoresApp.AzulEnlace)
@@ -215,7 +235,7 @@ private fun FormularioNuevaCompra(
             // Número de Factura Proveedor
             OutlinedTextField(
                 value = state.numeroFactura,
-                onValueChange = viewModel::onNumeroFacturaChange,
+                onValueChange = onNumeroFacturaChange,
                 label = { Text("No. Factura (opcional)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -227,7 +247,7 @@ private fun FormularioNuevaCompra(
             Text("Añadir Productos a la Orden:", fontWeight = FontWeight.Bold)
             SeccionAgregarProductoAOrden(
                 productos = state.productosDisponibles,
-                onAgregar = viewModel::agregarProductoACompra
+                onAgregar = onAgregarProducto
             )
 
             // Tabla de Items
@@ -252,7 +272,7 @@ private fun FormularioNuevaCompra(
                             "$${String.format("%,.0f", item.subtotal)}",
                             fontWeight = FontWeight.Bold
                         )
-                        IconButton(onClick = { viewModel.eliminarItemCompra(idx) }) {
+                        IconButton(onClick = { onEliminarItem(idx) }) {
                             Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = ColoresApp.Error)
                         }
                     }
@@ -273,7 +293,7 @@ private fun FormularioNuevaCompra(
                 }
 
                 Button(
-                    onClick = viewModel::registrarCompra,
+                    onClick = onRegistrarCompra,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ColoresApp.VerdeBoton)
@@ -294,15 +314,14 @@ private fun SeccionAgregarProductoAOrden(
     onAgregar: (Producto, Float, Double) -> Unit
 ) {
     var prodSel by remember { mutableStateOf<Producto?>(null) }
-    var cantidadText by remember { mutableStateOf("10") }
+    var cantidadText by remember { mutableStateOf("") }
     var costoText by remember { mutableStateOf("") }
     var expProd by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ExposedDropdownMenuBox(
             expanded = expProd,
-            onExpandedChange = { expProd = it },
-            modifier = Modifier.fillMaxWidth()
+            onExpandedChange = { expProd = it }
         ) {
             OutlinedTextField(
                 value = prodSel?.nombre ?: "Seleccionar Producto",
@@ -310,7 +329,9 @@ private fun SeccionAgregarProductoAOrden(
                 readOnly = true,
                 label = { Text("Producto") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expProd) },
-                modifier = Modifier.fillMaxWidth().menuAnchor()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
             )
             ExposedDropdownMenu(
                 expanded = expProd,
@@ -318,7 +339,7 @@ private fun SeccionAgregarProductoAOrden(
             ) {
                 productos.forEach { p ->
                     DropdownMenuItem(
-                        text = { Text("${p.nombre} (Stock: ${p.cantidadDisponible})") },
+                        text = { Text("${p.nombre} (Stock actual: ${p.cantidadDisponible} ${p.unidadMedida.abreviatura})") },
                         onClick = {
                             prodSel = p
                             costoText = p.costoActual.toString()
@@ -500,10 +521,57 @@ private fun DialogoCrearProveedor(
     showSystemUi = true
 )
 @Composable
-private fun ComprasScreenPreview() {
+fun ComprasScreenPreview() {
+    val unidadKg = UnidadMedida(1L, "Kilogramo", "kg")
+    val catGranos = Etiqueta(1L, "Granos y Abarrotes", activo = true)
+    val productoMock = Producto(
+        id = 1L,
+        negocioId = 1L,
+        nombre = "Arroz Diana 1kg",
+        etiqueta = catGranos,
+        unidadMedida = unidadKg,
+        cantidadDisponible = 20f,
+        cantidadMinima = 5f,
+        costoActual = 3200.0,
+        precioVenta = 4000.0
+    )
+    val proveedorMock = Proveedor(
+        id = 1L,
+        negocioId = 1L,
+        nombre = "Distribuidora del Valle",
+        telefono = "3101234567",
+        email = "ventas@distrivalle.com"
+    )
+
     StocklyAppTheme {
         ComprasScreen(
-            onNavegar = {}
+            onNavegar = {},
+            previewState = ComprasUiState(
+                nombreNegocio = "Abarrotes La Esquina",
+                puedeConsultar = true,
+                cargando = false,
+                proveedores = listOf(proveedorMock),
+                productosDisponibles = listOf(productoMock),
+                comprasHistorial = listOf(
+                    Compra(
+                        id = 1L,
+                        negocioId = 1L,
+                        numeroFacturaProveedor = "FAC-9841",
+                        proveedor = proveedorMock,
+                        usuarioNombre = "Carlos Andrés",
+                        items = listOf(
+                            ItemCompra(
+                                producto = productoMock,
+                                cantidad = 50f,
+                                costoUnitario = 3100.0
+                            )
+                        ),
+                        totalCosto = 155000.0,
+                        estado = EstadoCompra.CONFIRMADA,
+                        fecha = "21 Nov 2026, 09:30 AM"
+                    )
+                )
+            )
         )
     }
 }

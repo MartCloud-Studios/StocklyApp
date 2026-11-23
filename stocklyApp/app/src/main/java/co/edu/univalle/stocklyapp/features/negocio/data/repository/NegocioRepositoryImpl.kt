@@ -57,6 +57,21 @@ class NegocioRepositoryImpl(private val api: NegocioApi) : NegocioRepository {
             Unit
         }
 
+    override suspend fun eliminarUsuario(usuarioId: Long): Resource<Unit> =
+        safeApiCall(
+            mensajePorCodigo = { codigo ->
+                when (codigo) {
+                    403 -> "Solo el propietario puede eliminar colaboradores"
+                    404 -> "Ese usuario ya no pertenece a tu negocio"
+                    409 -> "El negocio debe conservar al menos un propietario activo"
+                    else -> null
+                }
+            }
+        ) {
+            api.desactivarUsuario(negocioActualId(), usuarioId)
+            Unit
+        }
+
     private fun negocioActualId(): Long =
         checkNotNull(SesionManager.usuario.value?.negocioActual?.negocioId) {
             "No hay un negocio seleccionado"

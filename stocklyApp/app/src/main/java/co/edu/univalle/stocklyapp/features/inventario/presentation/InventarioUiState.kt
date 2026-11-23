@@ -12,6 +12,8 @@ sealed interface DialogoInventario {
     data object GestionarEtiquetas : DialogoInventario
     data class ReabastecerRapido(val producto: Producto) : DialogoInventario
     data class AjustarStock(val producto: Producto) : DialogoInventario
+    data class VerDetalles(val producto: Producto) : DialogoInventario
+    data class ConfirmarInactivar(val producto: Producto) : DialogoInventario
 }
 
 data class InventarioUiState(
@@ -47,8 +49,9 @@ data class InventarioUiState(
         get() = rolActual.equals("PROPIETARIO", ignoreCase = true)
 
     val esAlmacenista: Boolean
-        get() = PermisosNegocio.puedeGestionarInventario(rolActual)
+        get() = rolActual.equals("ALMACENISTA", ignoreCase = true) ||
+                rolActual.equals("PROPIETARIO", ignoreCase = true)
 
     val esVendedor: Boolean
-        get() = PermisosNegocio.puedeRegistrarVentas(rolActual)
+        get() = rolActual.equals("VENDEDOR", ignoreCase = true)
 }

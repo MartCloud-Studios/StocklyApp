@@ -17,12 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -34,13 +32,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -63,12 +58,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import co.edu.univalle.stocklyapp.features.ventas.domain.model.MetodoPago
-import co.edu.univalle.stocklyapp.features.inventario.domain.model.Producto
-import co.edu.univalle.stocklyapp.features.ventas.domain.model.Venta
 import co.edu.univalle.stocklyapp.app.navigation.BarraNavegacionInferior
-import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
-import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.Etiqueta
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.Producto
+import co.edu.univalle.stocklyapp.features.inventario.domain.model.UnidadMedida
+import co.edu.univalle.stocklyapp.features.ventas.domain.model.ItemVenta
+import co.edu.univalle.stocklyapp.features.ventas.domain.model.MetodoPago
+import co.edu.univalle.stocklyapp.features.ventas.domain.model.Venta
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
@@ -77,15 +73,17 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 @Composable
 fun VentasScreen(
     onNavegar: (String) -> Unit,
-    viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
+    previewState: VentasUiState? = null,
+    viewModel: VentasViewModel? = if (previewState == null) viewModel(factory = VentasViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: VentasUiState()
+    val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.mensajeMostrado()
+            viewModel?.mensajeMostrado()
         }
     }
 
@@ -93,42 +91,52 @@ fun VentasScreen(
         bottomBar = { BarraNavegacionInferior(Routes.VENTAS, onNavegar) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8F9FA)),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .background(Color(0xFFF8F9FA))
         ) {
-            item {
-                EncabezadoModulo(
-                    titulo = "Ventas",
-                    subtitulo = state.nombreNegocio,
-                    icono = Icons.Default.PointOfSale
-                )
-            }
+            EncabezadoModulo(
+                titulo = "Ventas",
+                subtitulo = state.nombreNegocio,
+                icono = Icons.Default.PointOfSale
+            )
 
-            if (state.puedeRegistrarVentas) {
-                item {
-                    FormularioNuevaVenta(state = state, viewModel = viewModel)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (state.puedeRegistrarVentas) {
+                    item {
+                        FormularioNuevaVenta(
+                            state = state,
+                            onAgregarProducto = { p, c -> viewModel?.agregarProductoACarrito(p, c) },
+                            onCambiarCantidad = { idx, cant -> viewModel?.cambiarCantidadCarrito(idx, cant) },
+                            onEliminarItem = { viewModel?.eliminarItemCarrito(it) },
+                            onProcesarVenta = { viewModel?.procesarVenta(it) }
+                        )
+                    }
+                } else {
+                    item { Text("No tienes permiso para registrar ventas.") }
                 }
-            } else {
-                item { Text("No tienes permiso para registrar ventas.") }
-            }
 
-            // Historial de Ventas
-            item {
-                Text(
-                    text = "Historial de Ventas Realizadas",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
+                // Historial de Ventas
+                item {
+                    Text(
+                        text = "Historial de Ventas Realizadas",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
 
-            items(state.ventasHistorial, key = { it.id }) { venta ->
-                TarjetaHistorialVenta(venta = venta)
+                items(state.ventasHistorial, key = { it.id }) { venta ->
+                    TarjetaHistorialVenta(venta = venta)
+                }
             }
         }
     }
@@ -138,7 +146,7 @@ fun VentasScreen(
         DialogoComprobanteFactura(
             venta = venta,
             nombreNegocio = state.nombreNegocio,
-            onCerrar = viewModel::cerrarComprobante
+            onCerrar = { viewModel?.cerrarComprobante() }
         )
     }
 }
@@ -147,7 +155,10 @@ fun VentasScreen(
 @Composable
 private fun FormularioNuevaVenta(
     state: VentasUiState,
-    viewModel: VentasViewModel
+    onAgregarProducto: (Producto, Float) -> Unit,
+    onCambiarCantidad: (Int, Float) -> Unit,
+    onEliminarItem: (Int) -> Unit,
+    onProcesarVenta: (MetodoPago) -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -172,7 +183,7 @@ private fun FormularioNuevaVenta(
             Text("Añadir Productos al Carrito:", fontWeight = FontWeight.Bold)
             SeccionAgregarProductoVenta(
                 productos = state.productosDisponibles,
-                onAgregar = viewModel::agregarProductoACarrito
+                onAgregar = onAgregarProducto
             )
 
             // Carrito de Compras
@@ -198,7 +209,7 @@ private fun FormularioNuevaVenta(
                         // Controles - / +
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
-                                onClick = { viewModel.cambiarCantidadCarrito(idx, item.cantidad - 1) },
+                                onClick = { onCambiarCantidad(idx, item.cantidad - 1) },
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(Icons.Default.Remove, contentDescription = null)
@@ -211,7 +222,7 @@ private fun FormularioNuevaVenta(
                             )
 
                             IconButton(
-                                onClick = { viewModel.cambiarCantidadCarrito(idx, item.cantidad + 1) },
+                                onClick = { onCambiarCantidad(idx, item.cantidad + 1) },
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
@@ -225,7 +236,7 @@ private fun FormularioNuevaVenta(
                             fontWeight = FontWeight.Bold
                         )
 
-                        IconButton(onClick = { viewModel.eliminarItemCarrito(idx) }) {
+                        IconButton(onClick = { onEliminarItem(idx) }) {
                             Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = ColoresApp.Error)
                         }
                     }
@@ -238,14 +249,14 @@ private fun FormularioNuevaVenta(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Button(
-                        onClick = { viewModel.procesarVenta(MetodoPago.EFECTIVO) },
+                        onClick = { onProcesarVenta(MetodoPago.EFECTIVO) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = ColoresApp.VerdeBoton)
                     ) {
                         Text("Efectivo")
                     }
                     Button(
-                        onClick = { viewModel.procesarVenta(MetodoPago.TARJETA) },
+                        onClick = { onProcesarVenta(MetodoPago.TARJETA) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = ColoresApp.AzulEnlace)
                     ) {
@@ -278,7 +289,6 @@ private fun FormularioNuevaVenta(
                         )
                     }
                 }
-
             }
         }
     }
@@ -294,23 +304,20 @@ private fun SeccionAgregarProductoVenta(
     var cantidadText by remember { mutableStateOf("1") }
     var expProd by remember { mutableStateOf(false) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ExposedDropdownMenuBox(
             expanded = expProd,
-            onExpandedChange = { expProd = it },
-            modifier = Modifier.weight(1f)
+            onExpandedChange = { expProd = it }
         ) {
             OutlinedTextField(
                 value = prodSel?.nombre ?: "Seleccionar Producto",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Producto") },
+                label = { Text("Producto a Vender") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expProd) },
-                modifier = Modifier.fillMaxWidth().menuAnchor()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
             )
             ExposedDropdownMenu(
                 expanded = expProd,
@@ -318,7 +325,9 @@ private fun SeccionAgregarProductoVenta(
             ) {
                 productos.forEach { p ->
                     DropdownMenuItem(
-                        text = { Text("${p.nombre} (Stock: ${p.cantidadDisponible} - $${String.format("%,.0f", p.precioVenta)})") },
+                        text = {
+                            Text("${p.nombre} (Disponible: ${p.cantidadDisponible} ${p.unidadMedida.abreviatura}) - $${String.format("%,.0f", p.precioVenta)}")
+                        },
                         onClick = {
                             prodSel = p
                             expProd = false
@@ -328,24 +337,33 @@ private fun SeccionAgregarProductoVenta(
             }
         }
 
-        OutlinedTextField(
-            value = cantidadText,
-            onValueChange = { cantidadText = it },
-            label = { Text("Cant.") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.width(80.dp)
-        )
-
-        IconButton(
-            onClick = {
-                prodSel?.let { p ->
-                    val cant = cantidadText.toFloatOrNull() ?: 0f
-                    onAgregar(p, cant)
-                }
-            },
-            enabled = prodSel != null
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.AddShoppingCart, contentDescription = "Añadir", tint = ColoresApp.VerdeBoton)
+            OutlinedTextField(
+                value = cantidadText,
+                onValueChange = { cantidadText = it },
+                label = { Text("Cantidad") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f)
+            )
+
+            Button(
+                onClick = {
+                    prodSel?.let { p ->
+                        val cant = cantidadText.toFloatOrNull() ?: 1f
+                        onAgregar(p, cant)
+                    }
+                },
+                enabled = prodSel != null && (cantidadText.toFloatOrNull() ?: 0f) > 0,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text("Al Carrito")
+            }
         }
     }
 }
@@ -361,27 +379,36 @@ private fun TarjetaHistorialVenta(venta: Venta) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Venta: ${venta.numeroVenta}",
-                    fontWeight = FontWeight.Bold,
-                    color = ColoresApp.VerdeFondoOscuro
-                )
-                Text(
-                    text = "$${String.format("%,.0f", venta.totalVenta)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, tint = ColoresApp.VerdeBoton)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Venta #${venta.numeroVenta}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+
+                Surface(
+                    color = ColoresApp.AzulClaro,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = venta.metodoPago.etiqueta,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ColoresApp.AzulEnlace,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
 
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = "Pago: ${venta.metodoPago.etiqueta}",
-                style = MaterialTheme.typography.bodySmall,
-                color = ColoresApp.TextoSecundario
-            )
-            Text(
-                text = "Vendedor: ${venta.usuarioNombre} • ${venta.fecha}",
+                text = "Vendido por: ${venta.usuarioNombre} • ${venta.fecha}",
                 style = MaterialTheme.typography.bodySmall,
                 color = ColoresApp.TextoSecundario
             )
@@ -393,16 +420,25 @@ private fun TarjetaHistorialVenta(venta: Venta) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("• ${item.producto.nombre} x${item.cantidad}")
-                        Text(
-                            "Costo unitario: $${String.format("%,.2f", item.costoUnitario)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ColoresApp.TextoSecundario
-                        )
-                    }
-                    Text("$${String.format("%,.2f", item.subtotal)}")
+                    Text("• ${item.producto.nombre} (${item.cantidad.toInt()} ${item.producto.unidadMedida.abreviatura})")
+                    Text("$${String.format("%,.0f", item.subtotal)}")
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("TOTAL VENTA:", fontWeight = FontWeight.Bold)
+                Text(
+                    "$${String.format("%,.0f", venta.totalVenta)}",
+                    fontWeight = FontWeight.Bold,
+                    color = ColoresApp.VerdeFondoOscuro
+                )
             }
         }
     }
@@ -417,49 +453,36 @@ private fun DialogoComprobanteFactura(
     AlertDialog(
         onDismissRequest = onCerrar,
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = ColoresApp.VerdeBoton)
-                Spacer(Modifier.width(8.dp))
-                Text("Comprobante de Venta")
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text("COMPROBANTE DE PAGO", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(nombreNegocio, style = MaterialTheme.typography.titleMedium, color = ColoresApp.AzulEnlace)
             }
         },
         text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(nombreNegocio, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text("Factura / Comprobante No: ${venta.numeroVenta}")
-                Text("Fecha: ${venta.fecha}")
-                Text("Atendido por: ${venta.usuarioNombre}")
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Venta #${venta.numeroVenta} • ${venta.fecha}", style = MaterialTheme.typography.bodySmall)
+                Text("Atendido por: ${venta.usuarioNombre}", style = MaterialTheme.typography.bodySmall)
+                Text("Método de pago: ${venta.metodoPago.etiqueta}", style = MaterialTheme.typography.bodySmall)
 
-                HorizontalDivider()
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
-                venta.items.forEach { item ->
+                venta.items.forEach { it ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${item.cantidad} x ${item.producto.nombre}")
-                        Text("$${String.format("%,.2f", item.subtotal)}")
+                        Text("${it.producto.nombre} x${it.cantidad.toInt()}", modifier = Modifier.weight(1f))
+                        Text("$${String.format("%,.0f", it.subtotal)}", fontWeight = FontWeight.SemiBold)
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Método Pago:", fontWeight = FontWeight.SemiBold)
-                    Text(venta.metodoPago.etiqueta)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("TOTAL:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("TOTAL PAGADO:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
                         "$${String.format("%,.0f", venta.totalVenta)}",
                         fontWeight = FontWeight.Bold,
@@ -479,12 +502,61 @@ private fun DialogoComprobanteFactura(
     )
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(
+    name = "Vista previa - Ventas",
+    showBackground = true,
+    showSystemUi = true
+)
 @Composable
 fun VentasScreenPreview() {
+    val unidadKg = UnidadMedida(1L, "Kilogramo", "kg")
+    val catGranos = Etiqueta(1L, "Granos y Abarrotes", activo = true)
+    val productoMock = Producto(
+        id = 1L,
+        negocioId = 1L,
+        nombre = "Arroz Diana 1kg",
+        etiqueta = catGranos,
+        unidadMedida = unidadKg,
+        cantidadDisponible = 20f,
+        cantidadMinima = 5f,
+        costoActual = 3200.0,
+        precioVenta = 4000.0
+    )
+
     StocklyAppTheme {
         VentasScreen(
-            onNavegar = {}
+            onNavegar = {},
+            previewState = VentasUiState(
+                nombreNegocio = "Abarrotes La Esquina",
+                rolActual = "vendedor",
+                cargando = false,
+                productosDisponibles = listOf(productoMock),
+                itemsCarrito = listOf(
+                    ItemVenta(
+                        producto = productoMock,
+                        cantidad = 2f,
+                        precioUnitario = 4000.0
+                    )
+                ),
+                ventasHistorial = listOf(
+                    Venta(
+                        id = 1L,
+                        negocioId = 1L,
+                        numeroVenta = "VEN-001",
+                        usuarioNombre = "María Fernanda",
+                        items = listOf(
+                            ItemVenta(
+                                producto = productoMock,
+                                cantidad = 1f,
+                                precioUnitario = 4000.0
+                            )
+                        ),
+                        totalVenta = 4000.0,
+                        metodoPago = MetodoPago.EFECTIVO,
+                        fecha = "21 Nov 2026, 11:00 AM"
+                    )
+                )
+            )
         )
     }
 }

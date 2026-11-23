@@ -47,6 +47,10 @@ public class VentaService {
     @Transactional
     public VentaResponse registrar(Long negocioId, Long usuarioId, CrearVentaRequest request) {
         NegocioUsuario miembro = exigirAcceso(negocioId, usuarioId);
+        if (miembro.getRol().getNombre() == NombreRol.ALMACENISTA) {
+            throw new ResponseStatusException(FORBIDDEN,
+                    "El almacenista no tiene permiso para registrar ventas");
+        }
 
         Venta venta = new Venta();
         venta.setNegocio(miembro.getNegocio());

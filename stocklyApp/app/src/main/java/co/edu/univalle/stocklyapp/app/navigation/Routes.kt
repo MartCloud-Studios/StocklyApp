@@ -8,6 +8,7 @@ object Routes {
 
     // Barra inferior y subsecciones
     const val INICIO = "inicio"
+    const val GESTION_USUARIOS = "gestion_usuarios"
     const val INVENTARIO = "inventario"
     const val COMPRAS = "compras"
     const val VENTAS = "ventas"

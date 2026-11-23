@@ -27,10 +27,15 @@ public class UsuarioNegocioService {
     private final RolRepository rolRepository;
     private final NegocioUsuarioRepository negocioUsuarioRepository;
 
-    //Lista los usuarios del negocio. Solo el propietario
+    // Todos los miembros activos pueden consultar la lista de usuarios del negocio.
     @Transactional(readOnly = true)
     public List<UsuarioNegocioResponse> listar(Long negocioId, Long solicitanteId) {
-        exigirPropietario(negocioId, solicitanteId);
+        NegocioUsuario solicitante = negocioUsuarioRepository
+                .findByUsuarioIdAndNegocioId(solicitanteId, negocioId)
+                .filter(NegocioUsuario::isActivo)
+                .filter(x -> x.getNegocio().isActivo())
+                .orElseThrow(() -> new ResponseStatusException(FORBIDDEN,
+                        "No perteneces a este negocio"));
         return negocioUsuarioRepository.findByNegocioId(negocioId).stream()
                 .map(this::aRespuesta)
                 .toList();
@@ -47,7 +52,7 @@ public class UsuarioNegocioService {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .filter(Usuario::isActivo)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND,
-                        "No existe un usuario con ese correo"));
+                        "No existe un usuario registrado con ese correo electrónico"));
 
         NegocioUsuario relacion = negocioUsuarioRepository
                 .findByUsuarioIdAndNegocioId(usuario.getId(), negocioId)

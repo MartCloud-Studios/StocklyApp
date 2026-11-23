@@ -11,6 +11,7 @@ sealed interface DialogoInicio {
     data object SinRolesEnOtrosNegocios : DialogoInicio
     data class OtrosRoles(val items: List<NegocioAcceso>) : DialogoInicio
     data object ConfirmarCerrarSesion : DialogoInicio
+    data class ConfirmarEliminarUsuario(val usuario: UsuarioNegocio) : DialogoInicio
 }
 
 data class InicioUiState(

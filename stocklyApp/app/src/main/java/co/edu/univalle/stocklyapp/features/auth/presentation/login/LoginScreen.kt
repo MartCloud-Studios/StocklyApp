@@ -39,9 +39,11 @@ fun LoginScreen(
     onLoginExitoso: () -> Unit,
     onIrARegistro: () -> Unit,
     onOlvideContrasena: () -> Unit,
-    viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory)
+    previewState: LoginUiState? = null,
+    viewModel: LoginViewModel? = if (previewState == null) viewModel(factory = LoginViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: LoginUiState()
+    val state = previewState ?: stateReal
 
     LaunchedEffect(state.loginExitoso) {
         if (state.loginExitoso) onLoginExitoso()
@@ -78,7 +80,7 @@ fun LoginScreen(
 
         CampoTexto(
             valor = state.correo,
-            onValorChange = viewModel::onCorreoChange,
+            onValorChange = { viewModel?.onCorreoChange(it) },
             etiqueta = "Correo electrónico",
             error = state.errorCorreo,
             keyboardType = KeyboardType.Email,
@@ -86,11 +88,11 @@ fun LoginScreen(
         )
         CampoContrasena(
             valor = state.contrasena,
-            onValorChange = viewModel::onContrasenaChange,
+            onValorChange = { viewModel?.onContrasenaChange(it) },
             etiqueta = "Contraseña",
             error = state.errorContrasena,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { viewModel.iniciarSesion() }),
+            keyboardActions = KeyboardActions(onDone = { viewModel?.iniciarSesion() }),
             enabled = !state.cargando
         )
 
@@ -108,7 +110,7 @@ fun LoginScreen(
 
         BotonVerde(
             texto = "Iniciar sesión",
-            onClick = viewModel::iniciarSesion,
+            onClick = { viewModel?.iniciarSesion() },
             cargando = state.cargando
         )
 
@@ -136,7 +138,11 @@ private fun LoginScreenPreview() {
         LoginScreen(
             onLoginExitoso = {},
             onIrARegistro = {},
-            onOlvideContrasena = {}
+            onOlvideContrasena = {},
+            previewState = LoginUiState(
+                correo = "usuario@empresa.com",
+                contrasena = "123456"
+            )
         )
     }
 }

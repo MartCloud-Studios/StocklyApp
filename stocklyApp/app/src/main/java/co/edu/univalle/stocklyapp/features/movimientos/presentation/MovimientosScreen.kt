@@ -37,7 +37,6 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,15 +58,17 @@ import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
 @Composable
 fun MovimientosScreen(
     onNavegar: (String) -> Unit,
-    viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Factory)
+    previewState: MovimientosUiState? = null,
+    viewModel: MovimientosViewModel? = if (previewState == null) viewModel(factory = MovimientosViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: MovimientosUiState()
+    val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.mensajeMostrado()
+            viewModel?.mensajeMostrado()
         }
     }
 
@@ -84,8 +85,7 @@ fun MovimientosScreen(
             EncabezadoModulo(
                 titulo = "Movimientos de inventario",
                 subtitulo = state.nombreNegocio,
-                icono = Icons.Default.SwapHoriz,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                icono = Icons.Default.SwapHoriz
             )
 
             TabRow(
@@ -102,7 +102,7 @@ fun MovimientosScreen(
                 listOf("Todos", "Entradas", "Salidas", "Ajustes").forEachIndexed { index, label ->
                     Tab(
                         selected = state.pestanaSeleccionada == index,
-                        onClick = { viewModel.cambiarPestana(index) },
+                        onClick = { viewModel?.cambiarPestana(index) },
                         text = {
                             Text(
                                 label,
@@ -116,7 +116,7 @@ fun MovimientosScreen(
             // Buscador
             OutlinedTextField(
                 value = state.busquedaTexto,
-                onValueChange = viewModel::onBusquedaChange,
+                onValueChange = { viewModel?.onBusquedaChange(it) },
                 placeholder = { Text("Buscar producto, usuario o ref...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
@@ -222,12 +222,61 @@ private fun TarjetaMovimiento(movimiento: MovimientoInventario) {
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(
+    name = "Vista previa - Movimientos",
+    showBackground = true,
+    showSystemUi = true
+)
 @Composable
 fun MovimientosScreenPreview() {
     StocklyAppTheme {
         MovimientosScreen(
-            onNavegar = {}
+            onNavegar = {},
+            previewState = MovimientosUiState(
+                nombreNegocio = "Abarrotes La Esquina",
+                cargando = false,
+                movimientos = listOf(
+                    MovimientoInventario(
+                        id = 1L,
+                        negocioId = 1L,
+                        productoNombre = "Arroz Diana 1kg",
+                        usuarioNombre = "Carlos Andrés",
+                        tipo = TipoMovimiento.ENTRADA,
+                        cantidad = 50f,
+                        fecha = "21 Nov 2026, 10:30 AM",
+                        referenciaOrigen = "Orden #1024",
+                        motivo = "Reabastecimiento de proveedor",
+                        stockAnterior = 10f,
+                        stockResultante = 60f
+                    ),
+                    MovimientoInventario(
+                        id = 2L,
+                        negocioId = 1L,
+                        productoNombre = "Leche Alquería 1L",
+                        usuarioNombre = "María Fernanda",
+                        tipo = TipoMovimiento.SALIDA,
+                        cantidad = 3f,
+                        fecha = "21 Nov 2026, 11:15 AM",
+                        referenciaOrigen = "Venta #502",
+                        motivo = "Venta a cliente",
+                        stockAnterior = 24f,
+                        stockResultante = 21f
+                    ),
+                    MovimientoInventario(
+                        id = 3L,
+                        negocioId = 1L,
+                        productoNombre = "Aceite Premier 1000ml",
+                        usuarioNombre = "Oscar Martínez",
+                        tipo = TipoMovimiento.AJUSTE,
+                        cantidad = -1f,
+                        fecha = "21 Nov 2026, 12:00 PM",
+                        referenciaOrigen = "Ajuste manual",
+                        motivo = "Producto vencido o averiado",
+                        stockAnterior = 15f,
+                        stockResultante = 14f
+                    )
+                )
+            )
         )
     }
 }

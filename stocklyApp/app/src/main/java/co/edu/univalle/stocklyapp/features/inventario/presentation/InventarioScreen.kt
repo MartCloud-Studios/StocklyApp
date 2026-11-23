@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,21 +83,24 @@ import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
+import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 
 @Composable
 fun InventarioScreen(
     onNavegar: (String) -> Unit,
     onIrACompras: () -> Unit,
     onIrAVentas: () -> Unit,
-    viewModel: InventarioViewModel = viewModel(factory = InventarioViewModel.Factory)
+    previewState: InventarioUiState? = null,
+    viewModel: InventarioViewModel? = if (previewState == null) viewModel(factory = InventarioViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: InventarioUiState()
+    val state = previewState ?: stateReal
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.mensajeMostrado()
+            viewModel?.mensajeMostrado()
         }
     }
 
@@ -106,7 +110,7 @@ fun InventarioScreen(
         floatingActionButton = {
             if (state.esAlmacenista) {
                 FloatingActionButton(
-                    onClick = viewModel::abrirCrearProducto,
+                    onClick = { viewModel?.abrirCrearProducto() },
                     containerColor = ColoresApp.VerdeBoton,
                     contentColor = Color.White
                 ) {
@@ -126,11 +130,10 @@ fun InventarioScreen(
                 titulo = "Catálogo e inventario",
                 subtitulo = state.nombreNegocio,
                 icono = Icons.Default.Category,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 contenidoFinal = {
                     if (state.esAlmacenista) {
                         OutlinedButton(
-                            onClick = viewModel::abrirGestionarEtiquetas,
+                            onClick = { viewModel?.abrirGestionarEtiquetas() },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f))
                         ) {
@@ -149,7 +152,7 @@ fun InventarioScreen(
             ) {
                 OutlinedTextField(
                     value = state.busquedaTexto,
-                    onValueChange = viewModel::onBusquedaChange,
+                    onValueChange = { viewModel?.onBusquedaChange(it) },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Buscar producto...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -161,7 +164,7 @@ fun InventarioScreen(
 
                 FilterChip(
                     selected = state.soloBajoStock,
-                    onClick = viewModel::toggleSoloBajoStock,
+                    onClick = { viewModel?.toggleSoloBajoStock() },
                     label = { Text("Bajo Stock") },
                     leadingIcon = {
                         Icon(
@@ -181,7 +184,7 @@ fun InventarioScreen(
                 Row(modifier = Modifier.padding(horizontal = 16.dp)) {
                     FilterChip(
                         selected = state.mostrarInactivos,
-                        onClick = viewModel::toggleMostrarInactivos,
+                        onClick = { viewModel?.toggleMostrarInactivos() },
                         label = { Text("Incluir inactivos") }
                     )
                 }
@@ -196,7 +199,7 @@ fun InventarioScreen(
                 item {
                     FilterChip(
                         selected = state.etiquetaSeleccionadaId == null,
-                        onClick = { viewModel.seleccionarEtiqueta(null) },
+                        onClick = { viewModel?.seleccionarEtiqueta(null) },
                         label = { Text("Todas") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ColoresApp.AzulEnlace,
@@ -208,7 +211,7 @@ fun InventarioScreen(
                     val esHija = et.idPadre != null
                     FilterChip(
                         selected = state.etiquetaSeleccionadaId == et.id,
-                        onClick = { viewModel.seleccionarEtiqueta(et.id) },
+                        onClick = { viewModel?.seleccionarEtiqueta(et.id) },
                         label = {
                             Text(
                                 if (esHija) "  ↳ ${et.nombre}" else et.nombre,
@@ -249,10 +252,11 @@ fun InventarioScreen(
                             esAlmacenista = state.esAlmacenista,
                             esVendedor = state.esVendedor,
                             esPropietario = state.esPropietario,
-                            onEditar = { viewModel.abrirEditarProducto(producto) },
-                            onCambiarEstado = { viewModel.cambiarEstadoProducto(producto) },
-                            onReabastecer = { viewModel.abrirReabastecerRapido(producto) },
-                            onAjustar = { viewModel.abrirAjuste(producto) },
+                            onEditar = { viewModel?.abrirEditarProducto(producto) },
+                            onCambiarEstado = { viewModel?.cambiarEstadoProducto(producto) },
+                            onReabastecer = { viewModel?.abrirReabastecerRapido(producto) },
+                            onAjustar = { viewModel?.abrirAjuste(producto) },
+                            onVerDetalles = { viewModel?.abrirDetallesProducto(producto) },
                             onVender = onIrAVentas
                         )
                     }
@@ -262,10 +266,12 @@ fun InventarioScreen(
     }
 
     // Diálogos de Gestión
-    DialogosInventario(
-        state = state,
-        viewModel = viewModel
-    )
+    if (viewModel != null) {
+        DialogosInventario(
+            state = state,
+            viewModel = viewModel
+        )
+    }
 }
 
 @Composable
@@ -278,6 +284,7 @@ private fun TarjetaProducto(
     onCambiarEstado: () -> Unit,
     onReabastecer: () -> Unit,
     onAjustar: () -> Unit,
+    onVerDetalles: () -> Unit,
     onVender: () -> Unit
 ) {
     Card(
@@ -412,6 +419,28 @@ private fun TarjetaProducto(
                         Spacer(Modifier.width(4.dp))
                         Text("Vender", fontSize = 12.sp)
                     }
+                    OutlinedButton(
+                        onClick = onVerDetalles,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(Icons.Default.Visibility, contentDescription = "Ver detalles", modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Ver detalles", fontSize = 12.sp)
+                    }
+                }
+
+                if (esPropietario && producto.activo) {
+                    Button(
+                        onClick = onVender,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ColoresApp.VerdeBoton)
+                    ) {
+                        Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Vender", fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -460,6 +489,31 @@ private fun DialogosInventario(
             }
         )
 
+        is DialogoInventario.VerDetalles -> DialogoFormularioProducto(
+            productoExistente = d.producto,
+            etiquetas = state.etiquetas,
+            unidades = state.unidadesMedida,
+            proveedores = state.proveedores,
+            soloLectura = true,
+            onCancelar = viewModel::cerrarDialogo,
+            onGuardar = { _, _, _, _, _, _, _, _, _, _ -> }
+        )
+
+        is DialogoInventario.ConfirmarInactivar -> AlertDialog(
+            onDismissRequest = viewModel::cerrarDialogo,
+            title = { Text("¿Inactivar producto?") },
+            text = { Text("El producto \"${d.producto.nombre}\" dejará de estar disponible, pero no se eliminará físicamente.") },
+            confirmButton = {
+                BotonConfirmar(
+                    texto = "Inactivar",
+                    onClick = { viewModel.confirmarInactivar(d.producto) }
+                )
+            },
+            dismissButton = {
+                BotonCancelar("Cancelar", onClick = viewModel::cerrarDialogo)
+            }
+        )
+
         DialogoInventario.GestionarEtiquetas -> DialogoGestionEtiquetas(
             onCancelar = viewModel::cerrarDialogo,
             onCrear = viewModel::crearEtiqueta
@@ -474,6 +528,7 @@ private fun DialogoFormularioProducto(
     etiquetas: List<Etiqueta>,
     unidades: List<UnidadMedida>,
     proveedores: List<Proveedor>,
+    soloLectura: Boolean = false,
     onCancelar: () -> Unit,
     onGuardar: (Long?, String, String, Long?, Long?, Long, Float, Double, Double, String) -> Unit
 ) {
@@ -499,7 +554,13 @@ private fun DialogoFormularioProducto(
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text(if (productoExistente == null) "Nuevo Producto" else "Editar Producto") },
+        title = {
+            Text(
+                if (soloLectura) "Detalles del producto"
+                else if (productoExistente == null) "Nuevo Producto"
+                else "Editar Producto"
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -508,6 +569,7 @@ private fun DialogoFormularioProducto(
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
+                    readOnly = soloLectura,
                     label = { Text("Nombre del Producto") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -516,6 +578,7 @@ private fun DialogoFormularioProducto(
                 OutlinedTextField(
                     value = codigo,
                     onValueChange = { codigo = it },
+                    readOnly = soloLectura,
                     label = { Text("Código de Barras (Opcional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -523,7 +586,7 @@ private fun DialogoFormularioProducto(
 
                 ExposedDropdownMenuBox(
                     expanded = categoriaExpandida,
-                    onExpandedChange = { categoriaExpandida = it }
+                    onExpandedChange = { if (!soloLectura) categoriaExpandida = it }
                 ) {
                     OutlinedTextField(
                         value = etiquetas.firstOrNull { it.id == etiquetaId }?.nombre ?: "Sin categoría",
@@ -558,7 +621,7 @@ private fun DialogoFormularioProducto(
 
                 ExposedDropdownMenuBox(
                     expanded = proveedorExpandido,
-                    onExpandedChange = { proveedorExpandido = it },
+                    onExpandedChange = { if (!soloLectura) proveedorExpandido = it },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
@@ -633,6 +696,7 @@ private fun DialogoFormularioProducto(
                 OutlinedTextField(
                     value = descripcion,
                     onValueChange = { descripcion = it },
+                    readOnly = soloLectura,
                     label = { Text("Descripción (opcional)") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -641,6 +705,7 @@ private fun DialogoFormularioProducto(
                     OutlinedTextField(
                         value = costo,
                         onValueChange = { costo = it },
+                        readOnly = soloLectura,
                         label = { Text("Costo ($)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -648,6 +713,7 @@ private fun DialogoFormularioProducto(
                     OutlinedTextField(
                         value = precio,
                         onValueChange = { precio = it },
+                        readOnly = soloLectura,
                         label = { Text("Precio Venta ($)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -657,6 +723,7 @@ private fun DialogoFormularioProducto(
                 OutlinedTextField(
                     value = cantidadMinima,
                     onValueChange = { cantidadMinima = it },
+                    readOnly = soloLectura,
                     label = { Text("Stock Mínimo") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -664,23 +731,27 @@ private fun DialogoFormularioProducto(
             }
         },
         confirmButton = {
-            BotonConfirmar(
-                texto = "Guardar",
-                onClick = {
-                    onGuardar(
-                        productoExistente?.id,
-                        nombre,
-                        codigo,
-                        etiquetaId,
-                        proveedorId,
-                        unidadId,
-                        cantidadMinima.toFloatOrNull() ?: -1f,
-                        costo.toDoubleOrNull() ?: -1.0,
-                        precio.toDoubleOrNull() ?: -1.0,
-                        descripcion
-                    )
-                }
-            )
+            if (soloLectura) {
+                BotonCancelar("Cerrar", onClick = onCancelar)
+            } else {
+                BotonConfirmar(
+                    texto = "Guardar",
+                    onClick = {
+                        onGuardar(
+                            productoExistente?.id,
+                            nombre,
+                            codigo,
+                            etiquetaId,
+                            proveedorId,
+                            unidadId,
+                            cantidadMinima.toFloatOrNull() ?: -1f,
+                            costo.toDoubleOrNull() ?: -1.0,
+                            precio.toDoubleOrNull() ?: -1.0,
+                            descripcion
+                        )
+                    }
+                )
+            }
         },
         dismissButton = { BotonCancelar("Cancelar", onClick = onCancelar) }
     )
@@ -805,13 +876,57 @@ private fun DialogoGestionEtiquetas(
 
 
 @Preview(
-    name = "Inventario - Diseño",
+    name = "Vista previa - Inventario",
     showBackground = true,
     showSystemUi = true
 )
 @Composable
 private fun InventarioScreenPreview() {
-    MaterialTheme {
-        EncabezadoModulo("Inventario", "Mi negocio", Icons.Default.Category)
+    val unidadKg = UnidadMedida(1L, "Kilogramo", "kg")
+    val unidadUn = UnidadMedida(2L, "Unidad", "un")
+    val catGranos = Etiqueta(1L, "Granos y Abarrotes", activo = true)
+    val catLacteos = Etiqueta(2L, "Lácteos", activo = true)
+
+    StocklyAppTheme {
+        InventarioScreen(
+            onNavegar = {},
+            onIrACompras = {},
+            onIrAVentas = {},
+            previewState = InventarioUiState(
+                nombreNegocio = "Abarrotes La Esquina",
+                rolActual = "propietario",
+                cargando = false,
+                etiquetas = listOf(catGranos, catLacteos),
+                unidadesMedida = listOf(unidadKg, unidadUn),
+                productos = listOf(
+                    Producto(
+                        id = 1L,
+                        negocioId = 1L,
+                        nombre = "Arroz Diana 1kg",
+                        codigoBarras = "770123456789",
+                        etiqueta = catGranos,
+                        unidadMedida = unidadKg,
+                        cantidadDisponible = 3f,
+                        cantidadMinima = 10f,
+                        costoActual = 3200.0,
+                        precioVenta = 4000.0,
+                        activo = true
+                    ),
+                    Producto(
+                        id = 2L,
+                        negocioId = 1L,
+                        nombre = "Leche Alquería Entera 1L",
+                        codigoBarras = "770987654321",
+                        etiqueta = catLacteos,
+                        unidadMedida = unidadUn,
+                        cantidadDisponible = 24f,
+                        cantidadMinima = 6f,
+                        costoActual = 3800.0,
+                        precioVenta = 4500.0,
+                        activo = true
+                    )
+                )
+            )
+        )
     }
 }

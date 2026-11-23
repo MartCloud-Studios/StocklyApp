@@ -1,6 +1,5 @@
 package co.edu.univalle.stocklyapp.features.ajustes.presentation
 
-import co.edu.univalle.stocklyapp.features.inicio.domain.model.EstadisticasInicio
 import co.edu.univalle.stocklyapp.core.session.model.NegocioAcceso
 
 data class AjustesUiState(
@@ -9,7 +8,6 @@ data class AjustesUiState(
     val nombreNegocio: String = "",
     val rolActual: String = "",
     val negociosAcceso: List<NegocioAcceso> = emptyList(),
-    val estadisticasDashboard: EstadisticasInicio? = null,
 
     val mostrandoCambiarNegocio: Boolean = false,
     val mostrandoConfirmarCerrarSesion: Boolean = false,

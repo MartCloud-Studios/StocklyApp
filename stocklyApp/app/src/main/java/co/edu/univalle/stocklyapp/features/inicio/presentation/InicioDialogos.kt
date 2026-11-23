@@ -55,6 +55,19 @@ fun DialogosInicio(
             onAceptar = viewModel::cambiarRol
         )
 
+        is DialogoInicio.ConfirmarEliminarUsuario -> AlertDialog(
+            onDismissRequest = viewModel::cerrarDialogo,
+            title = { Text("¿Eliminar colaborador?") },
+            text = { Text("Se quitará a ${d.usuario.nombre} de este negocio.") },
+            confirmButton = {
+                BotonConfirmar(
+                    "Eliminar",
+                    onClick = { viewModel.eliminarUsuario(d.usuario) }
+                )
+            },
+            dismissButton = { BotonCancelar("Cancelar", onClick = viewModel::cerrarDialogo) }
+        )
+
         DialogoInicio.SinRolesEnOtrosNegocios -> AlertDialog(
             onDismissRequest = viewModel::cerrarDialogo,
             title = { Text("Cambiar de rol y/o negocio") },

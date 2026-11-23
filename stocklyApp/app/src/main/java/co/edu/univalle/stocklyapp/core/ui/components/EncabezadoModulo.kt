@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 
@@ -29,26 +30,36 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 fun EncabezadoModulo(
     titulo: String,
     subtitulo: String,
-    icono: ImageVector,
+    icono: ImageVector? = null,
     modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
+    contenidoInicio: (@Composable () -> Unit)? = null,
     contenidoFinal: (@Composable () -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = ColoresApp.AzulFondo,
-        shape = RoundedCornerShape(12.dp)
+        shape = shape
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icono,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(Modifier.width(12.dp))
+            if (contenidoInicio != null) {
+                contenidoInicio()
+                Spacer(Modifier.width(8.dp))
+            }
+            if (icono != null) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = titulo, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
                 Text(text = subtitulo, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))

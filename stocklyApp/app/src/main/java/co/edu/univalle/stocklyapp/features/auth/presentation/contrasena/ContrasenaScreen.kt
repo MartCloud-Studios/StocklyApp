@@ -34,9 +34,11 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 @Composable
 fun ContrasenaScreen(
     onVolver: () -> Unit,
-    viewModel: ContrasenaViewModel = viewModel(factory = ContrasenaViewModel.Factory)
+    previewState: ContrasenaUiState? = null,
+    viewModel: ContrasenaViewModel? = if (previewState == null) viewModel(factory = ContrasenaViewModel.Factory) else null
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val stateReal = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: ContrasenaUiState()
+    val state = previewState ?: stateReal
 
     Column(
         modifier = Modifier
@@ -67,12 +69,12 @@ fun ContrasenaScreen(
 
         CampoTexto(
             valor = state.correo,
-            onValorChange = viewModel::onCorreoChange,
+            onValorChange = { viewModel?.onCorreoChange(it) },
             etiqueta = "Correo electrónico",
             error = state.errorCorreo,
             keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { viewModel.enviar() }),
+            keyboardActions = KeyboardActions(onDone = { viewModel?.enviar() }),
             enabled = !state.cargando
         )
 
@@ -89,7 +91,7 @@ fun ContrasenaScreen(
 
         BotonVerde(
             texto = "Enviar instrucciones",
-            onClick = viewModel::enviar,
+            onClick = { viewModel?.enviar() },
             cargando = state.cargando
         )
 
@@ -108,7 +110,10 @@ fun ContrasenaScreen(
 private fun ContrasenaScreenPreview() {
     StocklyAppTheme {
         ContrasenaScreen(
-            onVolver = {}
+            onVolver = {},
+            previewState = ContrasenaUiState(
+                correo = "oscar@ejemplo.com"
+            )
         )
     }
 }

@@ -22,6 +22,12 @@ object EstadisticasInicioRepository {
             }.awaitAll()
         }
         val agrupado = mutableMapOf<Long, VentasProducto>()
+        productos.forEach { (id, producto) ->
+            agrupado[id] = VentasProducto(
+                nombre = producto.nombre,
+                unidad = producto.unidadMedidaNombre
+            )
+        }
         detalles.flatMap { it.lineas }.forEach { linea ->
             val actual = agrupado[linea.productoId] ?: VentasProducto(
                 nombre = linea.productoNombre,
@@ -32,10 +38,13 @@ object EstadisticasInicioRepository {
             agrupado[linea.productoId] = actual
         }
         val masVendidos = agrupado.values
+            .filter { it.cantidad > 0.0 }
             .sortedByDescending { it.cantidad }
             .take(5)
             .map { ProductoTop(it.nombre, it.cantidad.toFloat(), it.total, it.unidad) }
         val menosVendidos = agrupado.values
+            .takeIf { ventas.isNotEmpty() }
+            .orEmpty()
             .sortedBy { it.cantidad }
             .take(5)
             .map { ProductoTop(it.nombre, it.cantidad.toFloat(), it.total, it.unidad) }

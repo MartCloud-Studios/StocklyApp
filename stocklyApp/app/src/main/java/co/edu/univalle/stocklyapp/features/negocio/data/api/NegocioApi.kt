@@ -7,6 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.PATCH
 import retrofit2.http.Path
 
 interface NegocioApi {
@@ -25,5 +26,11 @@ interface NegocioApi {
         @Path("negocioId") negocioId: Long,
         @Path("usuarioId") usuarioId: Long,
         @Body body: CambiarRolRequestDto
+    ): UsuarioNegocioDto
+
+    @PATCH("api/negocios/{negocioId}/usuarios/{usuarioId}/desactivar")
+    suspend fun desactivarUsuario(
+        @Path("negocioId") negocioId: Long,
+        @Path("usuarioId") usuarioId: Long
     ): UsuarioNegocioDto
 }

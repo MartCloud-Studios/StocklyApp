@@ -19,6 +19,7 @@ suspend fun <T> safeApiCall(
         mensajePorCodigo(codigo) ?: when (codigo) {
             401 -> "Tu sesión expiró, inicia sesión de nuevo"
             403 -> "No tienes permisos para realizar esta acción"
+            409 -> "Stock insuficiente o conflicto al actualizar el inventario"
             else -> "Error del servidor ($codigo)"
         }
     )

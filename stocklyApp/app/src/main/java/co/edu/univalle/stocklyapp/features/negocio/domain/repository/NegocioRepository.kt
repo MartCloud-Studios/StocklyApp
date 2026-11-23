@@ -8,4 +8,5 @@ interface NegocioRepository {
     suspend fun obtenerUsuariosNegocio(): Resource<List<UsuarioNegocio>>
     suspend fun anadirUsuario(correo: String, rol: Rol): Resource<Unit>
     suspend fun cambiarRol(usuarioId: Long, rol: Rol): Resource<Unit>
+    suspend fun eliminarUsuario(usuarioId: Long): Resource<Unit>
 }

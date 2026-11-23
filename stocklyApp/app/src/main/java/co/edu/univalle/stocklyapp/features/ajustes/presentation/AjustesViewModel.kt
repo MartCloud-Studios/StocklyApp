@@ -2,18 +2,14 @@ package co.edu.univalle.stocklyapp.features.ajustes.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import co.edu.univalle.stocklyapp.core.session.SesionManager
-import co.edu.univalle.stocklyapp.core.util.Resource
 import co.edu.univalle.stocklyapp.core.session.model.NegocioAcceso
-import co.edu.univalle.stocklyapp.features.inicio.data.repository.EstadisticasInicioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 class AjustesViewModel : ViewModel() {
 
@@ -40,14 +36,6 @@ class AjustesViewModel : ViewModel() {
                 rolActual = negocio.rol.lowercase(),
                 negociosAcceso = usuario.negocios
             )
-        }
-        viewModelScope.launch {
-            when (val result = EstadisticasInicioRepository.cargar(negocio.negocioId)) {
-                is Resource.Success -> _uiState.update {
-                    it.copy(estadisticasDashboard = result.data)
-                }
-                is Resource.Error -> _uiState.update { it.copy(mensaje = result.message) }
-            }
         }
     }
 

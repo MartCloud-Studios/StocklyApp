@@ -40,8 +40,7 @@ enum class DestinoInferior(
     INVENTARIO(Routes.INVENTARIO, "Inventario", Icons.Default.Inventory2),
     MOVIMIENTOS(Routes.MOVIMIENTOS, "Movimientos", Icons.Default.SwapHoriz),
     COMPRAS(Routes.COMPRAS, "Compras", Icons.Default.ShoppingCart),
-    VENTAS(Routes.VENTAS, "Ventas", Icons.Default.PointOfSale),
-    AJUSTES(Routes.AJUSTES, "Ajustes", Icons.Default.Settings)
+    VENTAS(Routes.VENTAS, "Ventas", Icons.Default.PointOfSale)
 }
 
 @Composable
@@ -54,16 +53,30 @@ fun BarraNavegacionInferior(
     val esPreview = LocalInspectionMode.current
 
     val destinos = if (esPreview) {
-        DestinoInferior.entries
+        listOf(DestinoInferior.INICIO, DestinoInferior.INVENTARIO, DestinoInferior.MOVIMIENTOS)
     } else {
-        DestinoInferior.entries.filter { destino ->
-            when (destino) {
-                DestinoInferior.INICIO, DestinoInferior.AJUSTES -> true
-                DestinoInferior.INVENTARIO, DestinoInferior.MOVIMIENTOS ->
-                    PermisosNegocio.puedeConsultar(rol)
-                DestinoInferior.COMPRAS -> PermisosNegocio.puedeConsultarCompras(rol)
-                DestinoInferior.VENTAS -> PermisosNegocio.puedeRegistrarVentas(rol)
-            }
+        val clave = rol?.trim()?.uppercase()
+        when (clave) {
+            "PROPIETARIO" -> listOf(
+                DestinoInferior.INICIO,
+                DestinoInferior.INVENTARIO,
+                DestinoInferior.MOVIMIENTOS,
+                DestinoInferior.COMPRAS,
+                DestinoInferior.VENTAS
+            )
+            "VENDEDOR" -> listOf(
+                DestinoInferior.INICIO,
+                DestinoInferior.INVENTARIO,
+                DestinoInferior.MOVIMIENTOS,
+                DestinoInferior.VENTAS
+            )
+            "ALMACENISTA" -> listOf(
+                DestinoInferior.INICIO,
+                DestinoInferior.INVENTARIO,
+                DestinoInferior.MOVIMIENTOS,
+                DestinoInferior.COMPRAS
+            )
+            else -> listOf(DestinoInferior.INICIO)
         }
     }
 
