@@ -58,7 +58,9 @@ class AuthRepositoryImpl(private val api: AuthApi) : AuthRepository {
     }
 
     override suspend fun renovarSesion(refreshToken: String, correo: String): Resource<Usuario> {
-        val response = safeApiCall { api.refresh(RefreshRequestDto(refreshToken)) }
+        val response = safeApiCall(
+            permitirRenovacion = false
+        ) { api.refresh(RefreshRequestDto(refreshToken)) }
         return when (response) {
             is Resource.Error -> response
             is Resource.Success -> {

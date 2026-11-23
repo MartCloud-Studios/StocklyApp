@@ -100,6 +100,10 @@ class VentasViewModel : ViewModel() {
             _uiState.update { it.copy(mensaje = "La cantidad debe ser positiva y válida para la unidad") }
             return
         }
+        if (producto.cantidadDisponible <= 0f) {
+            mostrarErrorStock("No hay existencias disponibles de este producto. No es posible realizar la venta.")
+            return
+        }
         if (producto.precioVenta <= 0.0) {
             _uiState.update { it.copy(mensaje = "Este producto tiene precio de venta cero y no se puede vender") }
             return
@@ -107,9 +111,10 @@ class VentasViewModel : ViewModel() {
         val cantidadActual = _uiState.value.itemsCarrito
             .firstOrNull { it.producto.id == producto.id }?.cantidad ?: 0f
         if (cantidadActual + cantidad > producto.cantidadDisponible) {
-            _uiState.update {
-                it.copy(mensaje = "Stock insuficiente de '${producto.nombre}'. Disponible: ${producto.cantidadDisponible}")
-            }
+            mostrarErrorStock(
+                "Stock insuficiente. Solo hay ${formatearCantidad(producto.cantidadDisponible)} " +
+                    "${producto.unidadMedida.abreviatura} disponibles."
+            )
             return
         }
         val lineas = _uiState.value.itemsCarrito.toMutableList()
@@ -131,7 +136,10 @@ class VentasViewModel : ViewModel() {
         } else {
             val item = lineas[indice]
             if (nuevaCantidad > item.producto.cantidadDisponible) {
-                _uiState.update { it.copy(mensaje = "Supera el stock disponible (${item.producto.cantidadDisponible})") }
+                mostrarErrorStock(
+                    "Stock insuficiente. Solo hay ${formatearCantidad(item.producto.cantidadDisponible)} " +
+                        "${item.producto.unidadMedida.abreviatura} disponibles."
+                )
                 return
             }
             lineas[indice] = item.copy(cantidad = nuevaCantidad)
@@ -181,15 +189,18 @@ class VentasViewModel : ViewModel() {
                 it.copy(productosDisponibles = productosActualizados, itemsCarrito = carritoActualizado)
             }
             val productoSinStock = carritoActualizado.firstOrNull {
-                it.cantidad > it.producto.cantidadDisponible
+                it.cantidad <= 0f || it.cantidad > it.producto.cantidadDisponible
             }
             if (productoSinStock != null) {
-                _uiState.update {
-                    it.copy(
-                        mensaje = "Stock insuficiente de '${productoSinStock.producto.nombre}'. " +
-                                "Disponible: ${productoSinStock.producto.cantidadDisponible}"
-                    )
-                }
+                mostrarErrorStock(
+                    if (productoSinStock.producto.cantidadDisponible <= 0f) {
+                        "No hay existencias disponibles de este producto. No es posible realizar la venta."
+                    } else {
+                        "Stock insuficiente. Solo hay " +
+                            "${formatearCantidad(productoSinStock.producto.cantidadDisponible)} " +
+                            "${productoSinStock.producto.unidadMedida.abreviatura} disponibles."
+                    }
+                )
                 return@launch
             }
             when (val result = safeApiCall(mensajePorCodigo = { codigo ->
@@ -220,10 +231,27 @@ class VentasViewModel : ViewModel() {
                     }
                     cargarDatos()
                 }
-                is Resource.Error -> _uiState.update { it.copy(mensaje = result.message) }
+                is Resource.Error -> {
+                    if (result.message.contains("stock insuficiente", ignoreCase = true)) {
+                        mostrarErrorStock(result.message)
+                    } else {
+                        _uiState.update { it.copy(mensaje = result.message) }
+                    }
+                }
             }
         }
     }
+
+    fun cerrarMensajeStock() {
+        _uiState.update { it.copy(mensajeStockDialogo = null) }
+    }
+
+    private fun mostrarErrorStock(mensaje: String) {
+        _uiState.update { it.copy(mensajeStockDialogo = mensaje) }
+    }
+
+    private fun formatearCantidad(cantidad: Float): String =
+        cantidad.toString().toBigDecimal().stripTrailingZeros().toPlainString()
 
     fun cerrarComprobante() {
         _uiState.update { it.copy(comprobanteGenerado = null) }

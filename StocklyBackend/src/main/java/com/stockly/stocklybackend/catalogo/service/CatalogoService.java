@@ -3,6 +3,7 @@ package com.stockly.stocklybackend.catalogo.service;
 import com.stockly.stocklybackend.acceso.entity.NegocioUsuario;
 import com.stockly.stocklybackend.acceso.entity.NombreRol;
 import com.stockly.stocklybackend.acceso.repository.NegocioUsuarioRepository;
+import com.stockly.stocklybackend.compras.repository.DetalleCompraRepository;
 import com.stockly.stocklybackend.catalogo.dto.ActualizarProductoRequest;
 import com.stockly.stocklybackend.catalogo.dto.CategoriaRequest;
 import com.stockly.stocklybackend.catalogo.dto.CategoriaResponse;
@@ -21,6 +22,10 @@ import com.stockly.stocklybackend.catalogo.repository.ProductoRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProductoSpecs;
 import com.stockly.stocklybackend.catalogo.repository.ProveedorRepository;
 import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
+import com.stockly.stocklybackend.inventario.entity.Inventario;
+import com.stockly.stocklybackend.inventario.repository.InventarioRepository;
+import com.stockly.stocklybackend.inventario.repository.MovimientoInventarioRepository;
+import com.stockly.stocklybackend.ventas.repository.DetalleVentaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -30,6 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Optional;
 
 import static org.springframework.http.HttpStatus.*;
 
@@ -43,6 +49,10 @@ public class CatalogoService {
     private final ProductoRepository productoRepository;
     private final ProveedorRepository proveedorRepository;
     private final NegocioUsuarioRepository negocioUsuarioRepository;
+    private final InventarioRepository inventarioRepository;
+    private final MovimientoInventarioRepository movimientoInventarioRepository;
+    private final DetalleCompraRepository detalleCompraRepository;
+    private final DetalleVentaRepository detalleVentaRepository;
 
     @Transactional(readOnly = true)
     public List<CategoriaResponse> listarCategorias(Long negocioId, Long usuarioId) {
@@ -328,7 +338,7 @@ public class CatalogoService {
     @Transactional
     public ProductoResponse desactivarProducto(Long negocioId, Long usuarioId,
                                                 Long productoId) {
-        exigirEscritura(negocioId, usuarioId);
+        exigirAlmacenista(negocioId, usuarioId);
         Producto producto = buscarProducto(negocioId, productoId);
         producto.setActivo(false);
         return aRespuesta(producto);
@@ -337,10 +347,38 @@ public class CatalogoService {
     @Transactional
     public ProductoResponse reactivarProducto(Long negocioId, Long usuarioId,
                                                Long productoId) {
-        exigirEscritura(negocioId, usuarioId);
+        exigirAlmacenista(negocioId, usuarioId);
         Producto producto = buscarProducto(negocioId, productoId);
         producto.setActivo(true);
         return aRespuesta(producto);
+    }
+
+    @Transactional
+    public void eliminarProducto(Long negocioId, Long usuarioId, Long productoId) {
+        NegocioUsuario miembro = exigirLectura(negocioId, usuarioId);
+        if (miembro.getRol().getNombre() != NombreRol.PROPIETARIO) {
+            throw new ResponseStatusException(FORBIDDEN,
+                    "Solo el propietario puede eliminar productos definitivamente");
+        }
+        Producto producto = buscarProducto(negocioId, productoId);
+        Optional<Inventario> inventario = inventarioRepository
+                .findByNegocioIdAndProductoId(negocioId, productoId);
+        boolean tieneExistencias = inventario
+                .map(item -> item.getCantidad().signum() != 0)
+                .orElse(false);
+        boolean tieneHistorial = tieneExistencias
+                || movimientoInventarioRepository.existsByNegocioIdAndProductoId(
+                negocioId, productoId)
+                || detalleCompraRepository.existsByCompraNegocioIdAndProductoId(
+                negocioId, productoId)
+                || detalleVentaRepository.existsByVentaNegocioIdAndProductoId(
+                negocioId, productoId);
+        if (tieneHistorial) {
+            throw new ResponseStatusException(CONFLICT,
+                    "No se puede eliminar un producto con existencias o historial de inventario, compras o ventas");
+        }
+        inventario.ifPresent(inventarioRepository::delete);
+        productoRepository.delete(producto);
     }
 
     /**
@@ -539,6 +577,15 @@ public class CatalogoService {
         if (rol != NombreRol.PROPIETARIO && rol != NombreRol.ALMACENISTA) {
             throw new ResponseStatusException(FORBIDDEN,
                     "No tienes permiso para modificar el catálogo");
+        }
+        return miembro;
+    }
+
+    private NegocioUsuario exigirAlmacenista(Long negocioId, Long usuarioId) {
+        NegocioUsuario miembro = exigirLectura(negocioId, usuarioId);
+        if (miembro.getRol().getNombre() != NombreRol.ALMACENISTA) {
+            throw new ResponseStatusException(FORBIDDEN,
+                    "Solo el almacenista puede inactivar o reactivar productos");
         }
         return miembro;
     }

@@ -169,7 +169,11 @@ fun MovimientosScreen(
 @Composable
 private fun TarjetaMovimiento(movimiento: MovimientoInventario) {
     val esSalida = movimiento.tipo == TipoMovimiento.SALIDA
-    val colorBadge = if (esSalida) ColoresApp.Error else ColoresApp.AzulEnlace
+    val colorBadge = when (movimiento.tipo) {
+        TipoMovimiento.SALIDA -> ColoresApp.Error
+        TipoMovimiento.ENTRADA -> ColoresApp.VerdeBoton
+        TipoMovimiento.AJUSTE -> ColoresApp.AzulEnlace
+    }
     val iconoBadge = if (esSalida) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward
 
     Card(

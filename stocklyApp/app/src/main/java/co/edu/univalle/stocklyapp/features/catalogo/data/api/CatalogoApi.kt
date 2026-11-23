@@ -4,12 +4,12 @@ import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ActualizarProductoR
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CategoriaDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CategoriaRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CrearProductoRequestDto
-import co.edu.univalle.stocklyapp.features.catalogo.data.dto.NombreRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProductoDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.UnidadMedidaDto
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -69,4 +69,10 @@ interface CatalogoApi {
         @Path("negocioId") negocioId: Long,
         @Path("productoId") productoId: Long
     ): ProductoDto
+
+    @DELETE("api/negocios/{negocioId}/catalogo/productos/{productoId}")
+    suspend fun eliminarProducto(
+        @Path("negocioId") negocioId: Long,
+        @Path("productoId") productoId: Long
+    )
 }

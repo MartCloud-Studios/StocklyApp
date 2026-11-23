@@ -43,6 +43,7 @@ import co.edu.univalle.stocklyapp.features.auth.presentation.registro.RegistroSc
 import co.edu.univalle.stocklyapp.features.ventas.presentation.VentasScreen
 import co.edu.univalle.stocklyapp.core.session.PermisosNegocio
 import co.edu.univalle.stocklyapp.core.session.SesionManager
+import co.edu.univalle.stocklyapp.core.session.SessionRefresher
 import co.edu.univalle.stocklyapp.app.presentation.PantallaPendiente
 import co.edu.univalle.stocklyapp.app.di.AppContainer
 import co.edu.univalle.stocklyapp.core.util.Resource
@@ -118,46 +119,18 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         ) {
             delay(esperaRenovacion)
 
-            try {
-                val sesionGuardada = AppContainer.sessionStore.leer()
-                if (sesionGuardada == null) {
-                    SesionManager.cerrar()
-                    break
+            when (
+                val result = SessionRefresher.renovarSiNecesario(
+                    usuarioActivo.id,
+                    usuarioActivo.accessToken
+                )
+            ) {
+                is Resource.Success -> break
+                is Resource.Error -> {
+                    if (result.code == 401) break
+                    Log.w(TAG, "No se pudo renovar la sesión; se volverá a intentar: ${result.message}")
+                    esperaRenovacion = 60_000L
                 }
-                when (val result = AppContainer.authRepository.renovarSesion(
-                    sesionGuardada.refreshToken,
-                    sesionGuardada.correo
-                )) {
-                    is Resource.Success -> {
-                        val usuarioActual = SesionManager.usuario.value
-                        if (usuarioActual?.id != usuarioActivo.id ||
-                            usuarioActual.accessToken != usuarioActivo.accessToken
-                        ) break
-                        val negocioActualId = usuarioActual.negocioActualId
-                            .takeIf { id -> result.data.negocios.any { it.negocioId == id } }
-                        val renovado = result.data.copy(
-                            negocioActualId = negocioActualId ?: result.data.negocioActualId
-                        )
-                        AppContainer.sessionStore.guardar(renovado)
-                        SesionManager.iniciar(renovado)
-                        break
-                    }
-                    is Resource.Error -> {
-                        if (result.code == 401) {
-                            AppContainer.sessionStore.limpiar()
-                            SesionManager.cerrar()
-                            break
-                        }
-                        Log.w(TAG, "No se pudo renovar la sesión; se volverá a intentar")
-                        esperaRenovacion = 60_000L
-                    }
-                }
-            } catch (exception: IOException) {
-                SesionManager.errorAlRestaurar("No se pudo leer o guardar la sesión")
-                break
-            } catch (exception: GeneralSecurityException) {
-                SesionManager.errorAlRestaurar("No se pudo proteger la sesión guardada")
-                break
             }
         }
     }

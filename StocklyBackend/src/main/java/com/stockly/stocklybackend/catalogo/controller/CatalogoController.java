@@ -337,4 +337,13 @@ public class CatalogoController {
         return ResponseEntity.ok(
                 catalogoService.reactivarProducto(negocioId, usuario.id(), productoId));
     }
+
+    @Operation(summary = "Eliminar producto definitivamente", tags = "Productos")
+    @DeleteMapping("/productos/{productoId}")
+    public ResponseEntity<Void> eliminarProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        catalogoService.eliminarProducto(negocioId, usuario.id(), productoId);
+        return ResponseEntity.noContent().build();
+    }
 }

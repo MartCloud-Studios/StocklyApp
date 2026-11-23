@@ -268,6 +268,7 @@ fun InventarioScreen(
                             esPropietario = state.esPropietario,
                             onEditar = { viewModel?.abrirEditarProducto(producto) },
                             onCambiarEstado = { viewModel?.cambiarEstadoProducto(producto) },
+                            onEliminar = { viewModel?.solicitarEliminacion(producto) },
                             onReabastecer = { viewModel?.abrirReabastecerRapido(producto) },
                             onAjustar = { viewModel?.abrirAjuste(producto) },
                             onVerDetalles = { viewModel?.abrirDetallesProducto(producto) },
@@ -297,6 +298,7 @@ private fun TarjetaProducto(
     esPropietario: Boolean,
     onEditar: () -> Unit,
     onCambiarEstado: () -> Unit,
+    onEliminar: () -> Unit,
     onReabastecer: () -> Unit,
     onAjustar: () -> Unit,
     onVerDetalles: () -> Unit,
@@ -334,12 +336,22 @@ private fun TarjetaProducto(
                         IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Edit, contentDescription = "Editar", tint = ColoresApp.TextoSecundario)
                         }
-                        IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                imageVector = if (producto.activo) Icons.Default.DeleteOutline else Icons.Default.CheckCircle,
-                                contentDescription = if (producto.activo) "Desactivar producto" else "Reactivar producto",
-                                tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
-                            )
+                        if (esPropietario) {
+                            IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
+                                Icon(
+                                    Icons.Default.DeleteOutline,
+                                    contentDescription = "Eliminar producto definitivamente",
+                                    tint = ColoresApp.Error
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
+                                Icon(
+                                    imageVector = if (producto.activo) Icons.Default.DeleteOutline else Icons.Default.CheckCircle,
+                                    contentDescription = if (producto.activo) "Inactivar producto" else "Reactivar producto",
+                                    tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
+                                )
+                            }
                         }
                     }
                 }
@@ -522,6 +534,23 @@ private fun DialogosInventario(
                 BotonConfirmar(
                     texto = "Inactivar",
                     onClick = { viewModel.confirmarInactivar(d.producto) }
+                )
+            },
+            dismissButton = {
+                BotonCancelar("Cancelar", onClick = viewModel::cerrarDialogo)
+            }
+        )
+
+        is DialogoInventario.ConfirmarEliminar -> AlertDialog(
+            onDismissRequest = viewModel::cerrarDialogo,
+            title = { Text("¿Eliminar producto definitivamente?") },
+            text = {
+                Text("El producto \"${d.producto.nombre}\" se eliminará permanentemente. Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                BotonConfirmar(
+                    texto = "Eliminar",
+                    onClick = { viewModel.confirmarEliminacion(d.producto) }
                 )
             },
             dismissButton = {
@@ -768,7 +797,11 @@ private fun DialogoFormularioProducto(
                 )
             }
         },
-        dismissButton = { BotonCancelar("Cancelar", onClick = onCancelar) }
+        dismissButton = {
+            if (!soloLectura) {
+                BotonCancelar("Cancelar", onClick = onCancelar)
+            }
+        }
     )
 }
 
