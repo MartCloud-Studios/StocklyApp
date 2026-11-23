@@ -1,6 +1,8 @@
 package co.edu.univalle.stocklyapp.app.di
 
+import android.content.Context
 import co.edu.univalle.stocklyapp.core.network.NetworkModule
+import co.edu.univalle.stocklyapp.core.session.SessionStore
 import co.edu.univalle.stocklyapp.features.catalogo.data.api.CatalogoApi
 import co.edu.univalle.stocklyapp.features.compras.data.api.ComprasApi
 import co.edu.univalle.stocklyapp.features.auth.data.api.AuthApi
@@ -14,6 +16,15 @@ import co.edu.univalle.stocklyapp.features.negocio.domain.repository.NegocioRepo
 
 /** Inyección de dependencias manual (sin Hilt) para mantenerlo simple. */
 object AppContainer {
+    lateinit var sessionStore: SessionStore
+        private set
+    val sessionStoreInicializado: Boolean
+        get() = this::sessionStore.isInitialized
+
+    fun inicializar(context: Context) {
+        sessionStore = SessionStore(context.applicationContext)
+    }
+
     val catalogoApi: CatalogoApi by lazy {
         NetworkModule.retrofit.create(CatalogoApi::class.java)
     }

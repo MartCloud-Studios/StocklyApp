@@ -5,11 +5,13 @@ import com.stockly.stocklybackend.acceso.dto.*;
 import com.stockly.stocklybackend.acceso.entity.Usuario;
 import com.stockly.stocklybackend.acceso.repository.NegocioUsuarioRepository;
 import com.stockly.stocklybackend.acceso.repository.UsuarioRepository;
+import com.stockly.stocklybackend.acceso.security.AuthenticatedUser;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 
 
 import java.util.List;
@@ -65,6 +67,22 @@ public class AuthService {
         return respuesta(usuario);
     }
 
+    @Transactional(readOnly = true)
+    public LoginResponse renovarSesion(String refreshToken) {
+        AuthenticatedUser identidad;
+        try {
+            identidad = jwtService.validarRefreshToken(refreshToken);
+        } catch (JWTVerificationException | IllegalArgumentException exception) {
+            throw new ResponseStatusException(UNAUTHORIZED, "La sesión expiró");
+        }
+
+        Usuario usuario = usuarioRepository.findById(identidad.id())
+                .filter(Usuario::isActivo)
+                .filter(cuenta -> cuenta.getEmail().equalsIgnoreCase(identidad.email()))
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "La sesión expiró"));
+        return respuesta(usuario);
+    }
+
     private boolean esHashBcrypt(String password) {
         return password.matches("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
     }
@@ -82,6 +100,7 @@ public class AuthService {
                 usuario.getId(),
                 usuario.getNombre(),
                 jwtService.generarToken(usuario.getId(), usuario.getEmail()),
+                jwtService.generarRefreshToken(usuario.getId(), usuario.getEmail()),
                 "Bearer",
                 jwtService.getExpirationSeconds(),
                 negocios);

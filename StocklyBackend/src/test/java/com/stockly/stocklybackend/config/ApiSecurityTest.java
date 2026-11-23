@@ -69,11 +69,12 @@ class ApiSecurityTest {
     private UnidadMedidaRepository unidadMedidaRepository;
 
     @Test
-    void endpointsDeRegistroYLoginSonPublicos() throws Exception {
-        LoginResponse respuesta = new LoginResponse(42L, "Ana", "token-de-prueba",
-                "Bearer", 3600, List.of());
+    void endpointsDeRegistroLoginYRenovacionSonPublicos() throws Exception {
+        LoginResponse respuesta = new LoginResponse(
+                42L, "Ana", "token-de-prueba", "refresh-de-prueba", "Bearer", 3600, List.of());
         when(authService.registrar(any())).thenReturn(respuesta);
         when(authService.login(any())).thenReturn(respuesta);
+        when(authService.renovarSesion(any())).thenReturn(respuesta);
 
         mockMvc.perform(post("/api/auth/registro")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -83,6 +84,16 @@ class ApiSecurityTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().json("""
                         {"accessToken":"token-de-prueba","tokenType":"Bearer","expiresIn":3600}
+                        """));
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"refresh-de-prueba"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"accessToken":"token-de-prueba","refreshToken":"refresh-de-prueba","tokenType":"Bearer","expiresIn":3600}
                         """));
 
         mockMvc.perform(post("/api/auth/login")

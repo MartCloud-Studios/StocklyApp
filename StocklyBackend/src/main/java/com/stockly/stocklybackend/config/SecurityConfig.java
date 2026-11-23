@@ -9,7 +9,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -31,7 +30,8 @@ public class SecurityConfig {
 
                     .requestMatchers(HttpMethod.POST,
                             "/api/auth/registro",
-                            "/api/auth/login"
+                            "/api/auth/login",
+                            "/api/auth/refresh"
                     ).permitAll()
                     .requestMatchers(
                             "/swagger-ui/**",
@@ -57,7 +57,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {//TOD: cambiar a BCryptPasswordEncoder
-        return NoOpPasswordEncoder.getInstance();
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }

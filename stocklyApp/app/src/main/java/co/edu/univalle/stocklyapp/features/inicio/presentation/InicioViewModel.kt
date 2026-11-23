@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class InicioViewModel(
     private val repository: NegocioRepository
@@ -249,6 +250,13 @@ class InicioViewModel(
 
     fun seleccionarNegocio(item: NegocioAcceso) {
         SesionManager.seleccionarNegocio(item.negocioId)
+        viewModelScope.launch {
+            try {
+                AppContainer.sessionStore.guardarNegocioSeleccionado(item.negocioId)
+            } catch (exception: IOException) {
+                _uiState.update { it.copy(mensaje = "No se pudo guardar el negocio seleccionado") }
+            }
+        }
         cerrarDialogo()
         cargarInicial()
     }
@@ -258,7 +266,6 @@ class InicioViewModel(
     }
 
     fun cerrarSesion() {
-        SesionManager.cerrar()
         _uiState.update { it.copy(sinSesion = true, dialogo = null) }
     }
 

@@ -21,7 +21,8 @@ suspend fun <T> safeApiCall(
             403 -> "No tienes permisos para realizar esta acción"
             409 -> "Stock insuficiente o conflicto al actualizar el inventario"
             else -> "Error del servidor ($codigo)"
-        }
+        },
+        code = codigo
     )
 } catch (e: IOException) {
     Resource.Error("No se pudo conectar con el servidor")

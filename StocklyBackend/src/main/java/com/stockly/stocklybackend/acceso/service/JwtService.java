@@ -17,11 +17,13 @@ public class JwtService {
     private final Algorithm algorithm;
     private final String issuer;
     private final long expirationMillis;
+    private final long refreshExpirationMillis;
 
     public JwtService(
             @Value("${app.jwt.secret}") String encodedSecret,
             @Value("${app.jwt.issuer:stockly-api}") String issuer,
-            @Value("${app.jwt.expiration-ms:900000}") long expirationMillis) {
+            @Value("${app.jwt.expiration-ms:900000}") long expirationMillis,
+            @Value("${app.jwt.refresh-expiration-ms:2592000000}") long refreshExpirationMillis) {
         byte[] secret;
         try {
             secret = Base64.getDecoder().decode(encodedSecret);
@@ -34,10 +36,14 @@ public class JwtService {
         if (expirationMillis <= 0) {
             throw new IllegalArgumentException("app.jwt.expiration-ms debe ser positivo");
         }
+        if (refreshExpirationMillis <= 0) {
+            throw new IllegalArgumentException("app.jwt.refresh-expiration-ms debe ser positivo");
+        }
 
         this.algorithm = Algorithm.HMAC256(secret);
         this.issuer = issuer;
         this.expirationMillis = expirationMillis;
+        this.refreshExpirationMillis = refreshExpirationMillis;
     }
 
     public String generarToken(Long usuarioId, String email) {
@@ -46,16 +52,43 @@ public class JwtService {
                 .withIssuer(issuer)
                 .withSubject(email)
                 .withClaim("userId", usuarioId)
+                .withClaim("tokenType", "access")
                 .withIssuedAt(Date.from(ahora))
                 .withExpiresAt(Date.from(ahora.plusMillis(expirationMillis)))
+                .sign(algorithm);
+    }
+
+    public String generarRefreshToken(Long usuarioId, String email) {
+        Instant ahora = Instant.now();
+        return JWT.create()
+                .withIssuer(issuer)
+                .withSubject(email)
+                .withClaim("userId", usuarioId)
+                .withClaim("tokenType", "refresh")
+                .withIssuedAt(Date.from(ahora))
+                .withExpiresAt(Date.from(ahora.plusMillis(refreshExpirationMillis)))
                 .sign(algorithm);
     }
 
     public AuthenticatedUser validarToken(String token) {
         DecodedJWT jwt = JWT.require(algorithm)
                 .withIssuer(issuer)
+                .withClaim("tokenType", "access")
                 .build()
                 .verify(token);
+        return usuarioDesde(jwt);
+    }
+
+    public AuthenticatedUser validarRefreshToken(String token) {
+        DecodedJWT jwt = JWT.require(algorithm)
+                .withIssuer(issuer)
+                .withClaim("tokenType", "refresh")
+                .build()
+                .verify(token);
+        return usuarioDesde(jwt);
+    }
+
+    private AuthenticatedUser usuarioDesde(DecodedJWT jwt) {
         Long usuarioId = jwt.getClaim("userId").asLong();
         String email = jwt.getSubject();
         if (usuarioId == null || email == null || email.isBlank()) {

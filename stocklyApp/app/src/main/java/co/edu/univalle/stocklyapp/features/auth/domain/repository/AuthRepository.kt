@@ -12,6 +12,7 @@ interface AuthRepository {
     ): Resource<Unit>
 
     suspend fun login(correo: String, contrasena: String): Resource<Usuario>
+    suspend fun renovarSesion(refreshToken: String, correo: String): Resource<Usuario>
 
     suspend fun recuperarContrasena(correo: String): Resource<Unit>
 }
