@@ -1,8 +1,11 @@
 package co.edu.univalle.stocklyapp.app.navigation
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -27,10 +30,22 @@ import co.edu.univalle.stocklyapp.app.presentation.PantallaPendiente
 
 @Composable
 fun AppNavigation(navController: NavHostController = rememberNavController()) {
+    val context = LocalContext.current
     val usuario by SesionManager.usuario.collectAsState()
     val entradaActual by navController.currentBackStackEntryAsState()
     val inicioActivo = entradaActual?.destination?.route == Routes.INICIO
     val rolActual = usuario?.negocioActual?.rol
+
+    BackHandler(enabled = inicioActivo) {
+        (context as? Activity)?.moveTaskToBack(true)
+    }
+
+    val volverSeguro: () -> Unit = {
+        val destinoActual = navController.currentDestination?.route
+        if (destinoActual != null && destinoActual != Routes.INICIO && navController.previousBackStackEntry != null) {
+            navController.popBackStack()
+        }
+    }
 
     val navegarInferior: (String) -> Unit = { ruta ->
         val rol = rolActual?.trim()?.uppercase()
@@ -100,7 +115,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Routes.CONTRASENA) {
-            ContrasenaScreen(onVolver = { navController.popBackStack() })
+            ContrasenaScreen(onVolver = volverSeguro)
         }
 
         composable(Routes.INICIO) {
@@ -113,41 +128,38 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
 
         composable(Routes.GESTION_USUARIOS) {
             GestionUsuariosScreen(
-                onVolver = { navController.popBackStack() },
+                onVolver = volverSeguro,
                 onNavegar = navegarInferior
             )
         }
 
         composable(Routes.INVENTARIO) {
-            val rol = SesionManager.usuario.value?.negocioActual?.rol
-            if (PermisosNegocio.puedeConsultar(rol)) InventarioScreen(
+            if (PermisosNegocio.puedeConsultar(rolActual)) InventarioScreen(
                 onNavegar = navegarInferior,
-                onIrACompras = { navegarInferior(Routes.COMPRAS) },
                 onIrAVentas = { navegarInferior(Routes.VENTAS) }
             ) else PantallaPendiente("Inventario", Routes.INVENTARIO, navegarInferior)
         }
 
         composable(Routes.COMPRAS) {
-            val rol = SesionManager.usuario.value?.negocioActual?.rol
-            if (PermisosNegocio.puedeConsultarCompras(rol)) ComprasScreen(onNavegar = navegarInferior)
+            if (PermisosNegocio.puedeConsultarCompras(rolActual)) ComprasScreen(onNavegar = navegarInferior)
             else PantallaPendiente("Compras", Routes.COMPRAS, navegarInferior)
         }
 
         composable(Routes.VENTAS) {
-            val rol = SesionManager.usuario.value?.negocioActual?.rol
-            if (rol?.uppercase() == "VENDEDOR" || rol?.uppercase() == "PROPIETARIO") {
+            val rolNormalizado = rolActual?.trim()?.uppercase()
+            if (rolNormalizado == "VENDEDOR" || rolNormalizado == "PROPIETARIO") {
                 VentasScreen(onNavegar = navegarInferior)
             } else PantallaPendiente("Ventas", Routes.VENTAS, navegarInferior)
         }
 
         composable(Routes.MOVIMIENTOS) {
-            val rol = SesionManager.usuario.value?.negocioActual?.rol
-            if (PermisosNegocio.puedeConsultar(rol)) MovimientosScreen(onNavegar = navegarInferior)
+            if (PermisosNegocio.puedeConsultar(rolActual)) MovimientosScreen(onNavegar = navegarInferior)
             else PantallaPendiente("Movimientos", Routes.MOVIMIENTOS, navegarInferior)
         }
 
         composable(Routes.AJUSTES) {
             AjustesScreen(
+                onVolver = volverSeguro,
                 onNavegar = navegarInferior,
                 onCerrarSesion = cerrarSesion
             )

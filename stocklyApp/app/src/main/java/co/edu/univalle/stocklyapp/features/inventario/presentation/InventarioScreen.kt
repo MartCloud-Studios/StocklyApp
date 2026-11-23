@@ -41,6 +41,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
@@ -54,11 +55,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,6 +82,7 @@ import co.edu.univalle.stocklyapp.app.navigation.BarraNavegacionInferior
 import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
 import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
@@ -88,7 +90,6 @@ import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 @Composable
 fun InventarioScreen(
     onNavegar: (String) -> Unit,
-    onIrACompras: () -> Unit,
     onIrAVentas: () -> Unit,
     previewState: InventarioUiState? = null,
     viewModel: InventarioViewModel? = if (previewState == null) viewModel(factory = InventarioViewModel.Factory) else null
@@ -368,12 +369,12 @@ private fun TarjetaProducto(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Costo: $${String.format("%,.2f", producto.costoActual)}",
+                    text = "Costo: $${formatearPesos(producto.costoActual, decimales = 2)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ColoresApp.TextoSecundario
                 )
                 Text(
-                    text = "Precio Venta: $${String.format("%,.0f", producto.precioVenta)}",
+                    text = "Precio Venta: $${formatearPesos(producto.precioVenta)}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = ColoresApp.VerdeFondoOscuro
@@ -537,7 +538,7 @@ private fun DialogoFormularioProducto(
     var etiquetaId by remember { mutableStateOf(productoExistente?.etiqueta?.id) }
     var proveedorId by remember { mutableStateOf(productoExistente?.proveedorId) }
     var unidadId by remember {
-        mutableStateOf(
+        mutableLongStateOf(
             productoExistente?.unidadMedida?.id
                 ?: unidades.firstOrNull { !it.esPersonalizada }?.id
                 ?: unidades.firstOrNull()?.id
@@ -594,7 +595,7 @@ private fun DialogoFormularioProducto(
                         readOnly = true,
                         label = { Text("Categoría (opcional)") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoriaExpandida) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                        modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = categoriaExpandida,
@@ -630,7 +631,7 @@ private fun DialogoFormularioProducto(
                         readOnly = true,
                         label = { Text("Proveedor (opcional)") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(proveedorExpandido) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                        modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = proveedorExpandido,
@@ -666,7 +667,7 @@ private fun DialogoFormularioProducto(
                             readOnly = true,
                             label = { Text("Unidad de medida") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(unidadExpandida) },
-                            modifier = Modifier.fillMaxWidth().menuAnchor()
+                            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         )
                         ExposedDropdownMenu(
                             expanded = unidadExpandida,
@@ -890,7 +891,6 @@ private fun InventarioScreenPreview() {
     StocklyAppTheme {
         InventarioScreen(
             onNavegar = {},
-            onIrACompras = {},
             onIrAVentas = {},
             previewState = InventarioUiState(
                 nombreNegocio = "Abarrotes La Esquina",

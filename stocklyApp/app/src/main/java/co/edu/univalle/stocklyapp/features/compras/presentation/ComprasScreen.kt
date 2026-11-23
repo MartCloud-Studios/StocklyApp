@@ -1,6 +1,5 @@
 package co.edu.univalle.stocklyapp.features.compras.presentation
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +70,7 @@ import co.edu.univalle.stocklyapp.features.inventario.domain.model.UnidadMedida
 import co.edu.univalle.stocklyapp.core.ui.components.BotonCancelar
 import co.edu.univalle.stocklyapp.core.ui.components.BotonConfirmar
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
@@ -204,7 +205,7 @@ private fun FormularioNuevaCompra(
                         readOnly = true,
                         label = { Text("Proveedor") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expProv) },
-                        modifier = Modifier.menuAnchor()
+                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = expProv,
@@ -263,13 +264,13 @@ private fun FormularioNuevaCompra(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.producto.nombre, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${item.cantidad} ${item.producto.unidadMedida.abreviatura} x $${String.format("%,.0f", item.costoUnitario)}",
+                                "${item.cantidad} ${item.producto.unidadMedida.abreviatura} x $${formatearPesos(item.costoUnitario)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ColoresApp.TextoSecundario
                             )
                         }
                         Text(
-                            "$${String.format("%,.0f", item.subtotal)}",
+                            "$${formatearPesos(item.subtotal)}",
                             fontWeight = FontWeight.Bold
                         )
                         IconButton(onClick = { onEliminarItem(idx) }) {
@@ -285,7 +286,7 @@ private fun FormularioNuevaCompra(
                 ) {
                     Text("COSTO TOTAL:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
-                        "$${String.format("%,.0f", state.totalCostoCompra)}",
+                        "$${formatearPesos(state.totalCostoCompra)}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = ColoresApp.AzulEnlace
@@ -331,7 +332,7 @@ private fun SeccionAgregarProductoAOrden(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expProd) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
             )
             ExposedDropdownMenu(
                 expanded = expProd,
@@ -448,7 +449,7 @@ private fun TarjetaHistorialCompra(compra: Compra) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("• ${item.producto.nombre} (${item.cantidad} ${item.producto.unidadMedida.abreviatura})")
-                    Text("$${String.format("%,.0f", item.subtotal)}")
+                    Text("$${formatearPesos(item.subtotal)}")
                 }
             }
 
@@ -462,7 +463,7 @@ private fun TarjetaHistorialCompra(compra: Compra) {
             ) {
                 Text("TOTAL COMPRA:", fontWeight = FontWeight.Bold)
                 Text(
-                    "$${String.format("%,.0f", compra.totalCosto)}",
+                    "$${formatearPesos(compra.totalCosto)}",
                     fontWeight = FontWeight.Bold,
                     color = ColoresApp.AzulEnlace
                 )

@@ -30,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,7 @@ import co.edu.univalle.stocklyapp.features.ventas.domain.model.ItemVenta
 import co.edu.univalle.stocklyapp.features.ventas.domain.model.MetodoPago
 import co.edu.univalle.stocklyapp.features.ventas.domain.model.Venta
 import co.edu.univalle.stocklyapp.core.ui.components.EncabezadoModulo
+import co.edu.univalle.stocklyapp.core.ui.utils.formatearPesos
 import co.edu.univalle.stocklyapp.app.navigation.Routes
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
@@ -151,7 +153,6 @@ fun VentasScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FormularioNuevaVenta(
     state: VentasUiState,
@@ -200,7 +201,7 @@ private fun FormularioNuevaVenta(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.producto.nombre, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "Precio Unit: $${String.format("%,.0f", item.precioUnitario)} • Stock: ${item.producto.cantidadDisponible}",
+                                "Precio Unit: $${formatearPesos(item.precioUnitario)} • Stock: ${item.producto.cantidadDisponible}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ColoresApp.TextoSecundario
                             )
@@ -232,7 +233,7 @@ private fun FormularioNuevaVenta(
                         Spacer(Modifier.width(8.dp))
 
                         Text(
-                            "$${String.format("%,.0f", item.subtotal)}",
+                            "$${formatearPesos(item.subtotal)}",
                             fontWeight = FontWeight.Bold
                         )
 
@@ -274,7 +275,7 @@ private fun FormularioNuevaVenta(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Subtotal:", color = ColoresApp.TextoSecundario)
-                        Text("$${String.format("%,.0f", state.subtotalCarrito)}")
+                        Text("$${formatearPesos(state.subtotalCarrito)}")
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -282,7 +283,7 @@ private fun FormularioNuevaVenta(
                     ) {
                         Text("TOTAL A COBRAR:", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(
-                            "$${String.format("%,.0f", state.totalVenta)}",
+                            "$${formatearPesos(state.totalVenta)}",
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             color = ColoresApp.VerdeFondoOscuro
@@ -317,7 +318,7 @@ private fun SeccionAgregarProductoVenta(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expProd) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
             )
             ExposedDropdownMenu(
                 expanded = expProd,
@@ -326,7 +327,7 @@ private fun SeccionAgregarProductoVenta(
                 productos.forEach { p ->
                     DropdownMenuItem(
                         text = {
-                            Text("${p.nombre} (Disponible: ${p.cantidadDisponible} ${p.unidadMedida.abreviatura}) - $${String.format("%,.0f", p.precioVenta)}")
+                            Text("${p.nombre} (Disponible: ${p.cantidadDisponible} ${p.unidadMedida.abreviatura}) - $${formatearPesos(p.precioVenta)}")
                         },
                         onClick = {
                             prodSel = p
@@ -421,7 +422,7 @@ private fun TarjetaHistorialVenta(venta: Venta) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("• ${item.producto.nombre} (${item.cantidad.toInt()} ${item.producto.unidadMedida.abreviatura})")
-                    Text("$${String.format("%,.0f", item.subtotal)}")
+                    Text("$${formatearPesos(item.subtotal)}")
                 }
             }
 
@@ -435,7 +436,7 @@ private fun TarjetaHistorialVenta(venta: Venta) {
             ) {
                 Text("TOTAL VENTA:", fontWeight = FontWeight.Bold)
                 Text(
-                    "$${String.format("%,.0f", venta.totalVenta)}",
+                    "$${formatearPesos(venta.totalVenta)}",
                     fontWeight = FontWeight.Bold,
                     color = ColoresApp.VerdeFondoOscuro
                 )
@@ -466,13 +467,13 @@ private fun DialogoComprobanteFactura(
 
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
-                venta.items.forEach { it ->
+                venta.items.forEach {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("${it.producto.nombre} x${it.cantidad.toInt()}", modifier = Modifier.weight(1f))
-                        Text("$${String.format("%,.0f", it.subtotal)}", fontWeight = FontWeight.SemiBold)
+                        Text("$${formatearPesos(it.subtotal)}", fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -484,7 +485,7 @@ private fun DialogoComprobanteFactura(
                 ) {
                     Text("TOTAL PAGADO:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
-                        "$${String.format("%,.0f", venta.totalVenta)}",
+                        "$${formatearPesos(venta.totalVenta)}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = ColoresApp.VerdeFondoOscuro

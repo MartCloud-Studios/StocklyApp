@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -38,12 +39,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -61,6 +60,7 @@ import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 @Composable
 fun AjustesScreen(
     onNavegar: (String) -> Unit,
+    onVolver: () -> Unit,
     onCerrarSesion: () -> Unit,
     previewState: AjustesUiState? = null,
     viewModel: AjustesViewModel? = if (previewState == null) viewModel(factory = AjustesViewModel.Factory) else null
@@ -93,7 +93,17 @@ fun AjustesScreen(
             EncabezadoModulo(
                 titulo = "Ajustes",
                 subtitulo = "Cuenta y configuración del negocio",
+                contenidoInicio = {
+                    IconButton(onClick = onVolver) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            tint = Color.White
+                        )
+                    }
+                },
                 icono = Icons.Default.Settings
+
             )
 
             LazyColumn(
@@ -207,30 +217,6 @@ fun AjustesScreen(
 }
 
 @Composable
-private fun OpcionMenuAjustes(
-    icono: ImageVector,
-    titulo: String,
-    subtitulo: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icono, contentDescription = null, tint = ColoresApp.AzulEnlace)
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(titulo, fontWeight = FontWeight.Bold)
-            Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = ColoresApp.TextoSecundario)
-        }
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ColoresApp.TextoSecundario)
-    }
-}
-
-@Composable
 private fun DialogoSeleccionNegocio(
     negocios: List<NegocioAcceso>,
     onCancelar: () -> Unit,
@@ -280,6 +266,7 @@ private fun DialogoSeleccionNegocio(
 @Composable
 private fun AjustesScreenPreview() {
     AjustesScreen(
+        onVolver = {},
         onNavegar = {},
         onCerrarSesion = {},
         previewState = AjustesUiState(

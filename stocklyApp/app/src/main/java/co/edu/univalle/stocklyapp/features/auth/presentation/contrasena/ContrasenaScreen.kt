@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -27,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import co.edu.univalle.stocklyapp.core.ui.components.BotonVerde
 import co.edu.univalle.stocklyapp.core.ui.components.CampoTexto
-import co.edu.univalle.stocklyapp.features.auth.presentation.registro.RegistroScreen
 import co.edu.univalle.stocklyapp.core.ui.theme.ColoresApp
 import co.edu.univalle.stocklyapp.core.ui.theme.material.StocklyAppTheme
 

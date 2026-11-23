@@ -202,7 +202,7 @@ private fun SeccionDashboardStock(stats: EstadisticasInicio) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
-        // Card 1: Alertas de Stock Bajo
+        // Card 1: Alertas de Stock Bajo´.
         Card(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
