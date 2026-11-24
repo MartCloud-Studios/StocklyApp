@@ -149,11 +149,6 @@ class InventarioViewModel : ViewModel() {
 
     fun cambiarEstadoProducto(producto: Producto) {
         val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
-        val rol = SesionManager.usuario.value?.negocioActual?.rol
-        if (rol?.equals("ALMACENISTA", ignoreCase = true) != true) {
-            _uiState.update { it.copy(mensaje = "Solo el almacenista puede inactivar o reactivar productos") }
-            return
-        }
         if (!puedeEscribir()) return
         if (producto.activo) {
             _uiState.update { it.copy(dialogo = DialogoInventario.ConfirmarInactivar(producto)) }
@@ -163,48 +158,15 @@ class InventarioViewModel : ViewModel() {
     }
 
     fun confirmarInactivar(producto: Producto) {
-        val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
-        if (SesionManager.usuario.value?.negocioActual?.rol
-                ?.equals("ALMACENISTA", ignoreCase = true) != true
-        ) {
-            cerrarDialogo()
-            _uiState.update { it.copy(mensaje = "Solo el almacenista puede inactivar o reactivar productos") }
-            return
-        }
-        ejecutarCambioEstado(negocioId, producto)
-    }
-
-    fun solicitarEliminacion(producto: Producto) {
-        if (SesionManager.usuario.value?.negocioActual?.rol
-                ?.equals("PROPIETARIO", ignoreCase = true) != true
-        ) {
-            _uiState.update { it.copy(mensaje = "Solo el propietario puede eliminar productos definitivamente") }
-            return
-        }
-        _uiState.update { it.copy(dialogo = DialogoInventario.ConfirmarEliminar(producto)) }
-    }
-
-    fun confirmarEliminacion(producto: Producto) {
         val negocio = SesionManager.usuario.value?.negocioActual
         if (negocio == null || negocio.negocioId != producto.negocioId ||
-            !negocio.rol.equals("PROPIETARIO", ignoreCase = true)
+            !PermisosNegocio.puedeGestionarCatalogo(negocio.rol)
         ) {
             cerrarDialogo()
-            _uiState.update { it.copy(mensaje = "Solo el propietario del negocio actual puede eliminar productos") }
+            _uiState.update { it.copy(mensaje = "No tienes permiso para modificar este producto") }
             return
         }
-        viewModelScope.launch {
-            when (val result = safeApiCall {
-                catalogoApi.eliminarProducto(negocio.negocioId, producto.id)
-            }) {
-                is Resource.Success -> {
-                    cerrarDialogo()
-                    _uiState.update { it.copy(mensaje = "Producto eliminado") }
-                    cargarDatos()
-                }
-                is Resource.Error -> _uiState.update { it.copy(mensaje = result.message) }
-            }
-        }
+        ejecutarCambioEstado(negocio.negocioId, producto)
     }
 
     private fun ejecutarCambioEstado(negocioId: Long, producto: Producto) {

@@ -14,7 +14,6 @@ sealed interface DialogoInventario {
     data class AjustarStock(val producto: Producto) : DialogoInventario
     data class VerDetalles(val producto: Producto) : DialogoInventario
     data class ConfirmarInactivar(val producto: Producto) : DialogoInventario
-    data class ConfirmarEliminar(val producto: Producto) : DialogoInventario
 }
 
 data class InventarioUiState(

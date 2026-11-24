@@ -31,9 +31,8 @@ import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -268,7 +267,6 @@ fun InventarioScreen(
                             esPropietario = state.esPropietario,
                             onEditar = { viewModel?.abrirEditarProducto(producto) },
                             onCambiarEstado = { viewModel?.cambiarEstadoProducto(producto) },
-                            onEliminar = { viewModel?.solicitarEliminacion(producto) },
                             onReabastecer = { viewModel?.abrirReabastecerRapido(producto) },
                             onAjustar = { viewModel?.abrirAjuste(producto) },
                             onVerDetalles = { viewModel?.abrirDetallesProducto(producto) },
@@ -298,7 +296,6 @@ private fun TarjetaProducto(
     esPropietario: Boolean,
     onEditar: () -> Unit,
     onCambiarEstado: () -> Unit,
-    onEliminar: () -> Unit,
     onReabastecer: () -> Unit,
     onAjustar: () -> Unit,
     onVerDetalles: () -> Unit,
@@ -336,22 +333,12 @@ private fun TarjetaProducto(
                         IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Edit, contentDescription = "Editar", tint = ColoresApp.TextoSecundario)
                         }
-                        if (esPropietario) {
-                            IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
-                                Icon(
-                                    Icons.Default.DeleteOutline,
-                                    contentDescription = "Eliminar producto definitivamente",
-                                    tint = ColoresApp.Error
-                                )
-                            }
-                        } else {
-                            IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
-                                Icon(
-                                    imageVector = if (producto.activo) Icons.Default.DeleteOutline else Icons.Default.CheckCircle,
-                                    contentDescription = if (producto.activo) "Inactivar producto" else "Reactivar producto",
-                                    tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
-                                )
-                            }
+                        IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                imageVector = if (producto.activo) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (producto.activo) "Desactivar producto" else "Reactivar producto",
+                                tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
+                            )
                         }
                     }
                 }
@@ -528,29 +515,14 @@ private fun DialogosInventario(
 
         is DialogoInventario.ConfirmarInactivar -> AlertDialog(
             onDismissRequest = viewModel::cerrarDialogo,
-            title = { Text("¿Inactivar producto?") },
-            text = { Text("El producto \"${d.producto.nombre}\" dejará de estar disponible, pero no se eliminará físicamente.") },
-            confirmButton = {
-                BotonConfirmar(
-                    texto = "Inactivar",
-                    onClick = { viewModel.confirmarInactivar(d.producto) }
-                )
-            },
-            dismissButton = {
-                BotonCancelar("Cancelar", onClick = viewModel::cerrarDialogo)
-            }
-        )
-
-        is DialogoInventario.ConfirmarEliminar -> AlertDialog(
-            onDismissRequest = viewModel::cerrarDialogo,
-            title = { Text("¿Eliminar producto definitivamente?") },
+            title = { Text("¿Desactivar producto?") },
             text = {
-                Text("El producto \"${d.producto.nombre}\" se eliminará permanentemente. Esta acción no se puede deshacer.")
+                Text("El producto \"${d.producto.nombre}\" dejará de estar disponible, pero se conservará su historial y podrás reactivarlo después.")
             },
             confirmButton = {
                 BotonConfirmar(
-                    texto = "Eliminar",
-                    onClick = { viewModel.confirmarEliminacion(d.producto) }
+                    texto = "Desactivar",
+                    onClick = { viewModel.confirmarInactivar(d.producto) }
                 )
             },
             dismissButton = {
