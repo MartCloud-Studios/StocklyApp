@@ -1,5 +1,6 @@
 package co.edu.univalle.stocklyapp.features.inventario.presentation
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -87,7 +88,7 @@ class InventarioViewModel : ViewModel() {
                             negocioId = dto.negocioId,
                             nombre = dto.nombre,
                             codigoBarras = dto.codigoBarras,
-                            imagenUrl = null,
+                            imagenUrl = dto.imagenUrl,
                             etiqueta = categoria,
                             unidadMedida = unidad,
                             cantidadDisponible = (existencia?.cantidad ?: 0.0).toFloat(),
@@ -224,7 +225,9 @@ class InventarioViewModel : ViewModel() {
         cantidadMinima: Float,
         costo: Double,
         precio: Double,
-        descripcion: String?
+        descripcion: String?,
+        imagenSeleccionada: Uri?,
+        eliminarImagen: Boolean
     ) {
         val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
         if (!puedeEscribir()) return
@@ -257,7 +260,6 @@ class InventarioViewModel : ViewModel() {
                         )
                     )
                 } else {
-                    val actual = _uiState.value.productos.firstOrNull { it.id == id }
                     catalogoApi.actualizarProducto(
                         negocioId,
                         id,
@@ -276,8 +278,30 @@ class InventarioViewModel : ViewModel() {
             }
             when (resultado) {
                 is Resource.Success -> {
+                    val productoId = resultado.data.id
+                    val resultadoImagen = when {
+                        imagenSeleccionada != null -> safeApiCall {
+                            catalogoApi.subirImagenProducto(
+                                negocioId,
+                                productoId,
+                                AppContainer.productoImagenPartFactory.crear(imagenSeleccionada)
+                            )
+                        }
+                        eliminarImagen && id != null -> safeApiCall {
+                            catalogoApi.eliminarImagenProducto(negocioId, productoId)
+                        }
+                        else -> null
+                    }
                     cerrarDialogo()
-                    _uiState.update { it.copy(mensaje = "Producto guardado") }
+                    _uiState.update {
+                        it.copy(
+                            mensaje = if (resultadoImagen is Resource.Error) {
+                                "Producto guardado, pero no se pudo guardar la imagen: ${resultadoImagen.message}"
+                            } else {
+                                "Producto guardado"
+                            }
+                        )
+                    }
                     cargarDatos()
                 }
                 is Resource.Error -> _uiState.update { it.copy(mensaje = resultado.message) }

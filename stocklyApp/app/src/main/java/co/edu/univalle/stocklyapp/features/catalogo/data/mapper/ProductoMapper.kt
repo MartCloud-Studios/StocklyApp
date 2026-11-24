@@ -11,6 +11,7 @@ fun ProductoDto.toProducto(stock: StockDto? = null) = Producto(
     negocioId = negocioId,
     nombre = nombre,
     codigoBarras = codigoBarras,
+    imagenUrl = imagenUrl,
     etiqueta = categoriaId?.let { Etiqueta(it, categoriaNombre.orEmpty()) },
     unidadMedida = UnidadMedida(
         id = unidadMedidaId,

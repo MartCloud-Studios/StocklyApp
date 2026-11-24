@@ -1,5 +1,9 @@
 package co.edu.univalle.stocklyapp.features.inventario.presentation
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -310,35 +314,47 @@ private fun TarjetaProducto(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                ImagenProducto(
+                    imagenUrl = producto.imagenUrl,
+                    modifier = Modifier.size(72.dp)
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = producto.nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    producto.etiqueta?.let { et ->
-                        Text(
-                            text = if (et.nombrePadre != null) "${et.nombrePadre} > ${et.nombre}" else et.nombre,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ColoresApp.AzulEnlace
-                        )
-                    }
-                }
-
-                if (esAlmacenista) {
-                    Row {
-                        IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Edit, contentDescription = "Editar", tint = ColoresApp.TextoSecundario)
-                        }
-                        IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                imageVector = if (producto.activo) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (producto.activo) "Desactivar producto" else "Reactivar producto",
-                                tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = producto.nombre,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
+                            producto.etiqueta?.let { et ->
+                                Text(
+                                    text = if (et.nombrePadre != null) "${et.nombrePadre} > ${et.nombre}" else et.nombre,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ColoresApp.AzulEnlace
+                                )
+                            }
+                        }
+
+                        if (esAlmacenista) {
+                            Row {
+                                IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = ColoresApp.TextoSecundario)
+                                }
+                                IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
+                                    Icon(
+                                        imageVector = if (producto.activo) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = if (producto.activo) "Desactivar producto" else "Reactivar producto",
+                                        tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -510,7 +526,7 @@ private fun DialogosInventario(
             proveedores = state.proveedores,
             soloLectura = true,
             onCancelar = viewModel::cerrarDialogo,
-            onGuardar = { _, _, _, _, _, _, _, _, _, _ -> }
+            onGuardar = { _, _, _, _, _, _, _, _, _, _, _, _ -> }
         )
 
         is DialogoInventario.ConfirmarInactivar -> AlertDialog(
@@ -546,7 +562,7 @@ private fun DialogoFormularioProducto(
     proveedores: List<Proveedor>,
     soloLectura: Boolean = false,
     onCancelar: () -> Unit,
-    onGuardar: (Long?, String, String, Long?, Long?, Long, Float, Double, Double, String) -> Unit
+    onGuardar: (Long?, String, String, Long?, Long?, Long, Float, Double, Double, String, Uri?, Boolean) -> Unit
 ) {
     var nombre by remember { mutableStateOf(productoExistente?.nombre ?: "") }
     var codigo by remember { mutableStateOf(productoExistente?.codigoBarras ?: "") }
@@ -564,9 +580,23 @@ private fun DialogoFormularioProducto(
     var costo by remember { mutableStateOf(productoExistente?.costoActual?.toString() ?: "0") }
     var precio by remember { mutableStateOf(productoExistente?.precioVenta?.toString() ?: "0") }
     var descripcion by remember { mutableStateOf(productoExistente?.descripcion.orEmpty()) }
+    var imagenSeleccionada by remember(productoExistente?.id) {
+        mutableStateOf<Uri?>(null)
+    }
+    var eliminarImagen by remember(productoExistente?.id) {
+        mutableStateOf(false)
+    }
     var categoriaExpandida by remember { mutableStateOf(false) }
     var proveedorExpandido by remember { mutableStateOf(false) }
     var unidadExpandida by remember { mutableStateOf(false) }
+    val selectorImagen = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            imagenSeleccionada = uri
+            eliminarImagen = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onCancelar,
@@ -717,6 +747,40 @@ private fun DialogoFormularioProducto(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Text("Fotografía (opcional)", fontWeight = FontWeight.SemiBold)
+                ImagenProducto(
+                    imagenUrl = if (eliminarImagen) null else productoExistente?.imagenUrl,
+                    imagenLocal = imagenSeleccionada,
+                    modifier = Modifier.fillMaxWidth().height(160.dp)
+                )
+                if (!soloLectura) {
+                    OutlinedButton(
+                        onClick = {
+                            selectorImagen.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (imagenSeleccionada != null || productoExistente?.imagenUrl != null) {
+                            "Cambiar fotografía"
+                        } else {
+                            "Seleccionar fotografía"
+                        })
+                    }
+                    if (imagenSeleccionada != null || productoExistente?.imagenUrl != null) {
+                        OutlinedButton(
+                            onClick = {
+                                imagenSeleccionada = null
+                                eliminarImagen = productoExistente?.imagenUrl != null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Quitar fotografía")
+                        }
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = costo,
@@ -763,7 +827,9 @@ private fun DialogoFormularioProducto(
                             cantidadMinima.toFloatOrNull() ?: -1f,
                             costo.toDoubleOrNull() ?: -1.0,
                             precio.toDoubleOrNull() ?: -1.0,
-                            descripcion
+                            descripcion,
+                            imagenSeleccionada,
+                            eliminarImagen
                         )
                     }
                 )

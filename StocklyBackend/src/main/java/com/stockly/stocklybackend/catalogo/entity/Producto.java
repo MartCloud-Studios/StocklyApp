@@ -51,6 +51,9 @@ public class Producto {
     @Column(length = 500)
     private String descripcion;
 
+    @Column(name = "imagen_path", length = 255)
+    private String imagenPath;
+
     @Column(name = "precio_costo", nullable = false, precision = 12, scale = 2)
     private BigDecimal precioCosto;
 

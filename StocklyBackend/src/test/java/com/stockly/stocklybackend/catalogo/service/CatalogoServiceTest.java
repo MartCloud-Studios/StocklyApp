@@ -13,6 +13,7 @@ import com.stockly.stocklybackend.catalogo.repository.CategoriaRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProductoRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProveedorRepository;
 import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
+import com.stockly.stocklybackend.catalogo.service.ProductoImagenStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,14 +40,17 @@ class CatalogoServiceTest {
     private final ProveedorRepository proveedorRepository = mock(ProveedorRepository.class);
     private final NegocioUsuarioRepository negocioUsuarioRepository =
             mock(NegocioUsuarioRepository.class);
+    private final ProductoImagenStorage productoImagenStorage =
+            mock(ProductoImagenStorage.class);
     private final CatalogoService service = new CatalogoService(categoriaRepository,
             unidadMedidaRepository, productoRepository, proveedorRepository,
-            negocioUsuarioRepository);
+            negocioUsuarioRepository, productoImagenStorage);
 
     @BeforeEach
     void limpiarMocks() {
         org.mockito.Mockito.reset(categoriaRepository, unidadMedidaRepository,
-                productoRepository, proveedorRepository, negocioUsuarioRepository);
+                productoRepository, proveedorRepository, negocioUsuarioRepository,
+                productoImagenStorage);
     }
 
     @Test
