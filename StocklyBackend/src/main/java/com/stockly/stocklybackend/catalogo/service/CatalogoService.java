@@ -21,10 +21,16 @@ import com.stockly.stocklybackend.catalogo.repository.ProductoRepository;
 import com.stockly.stocklybackend.catalogo.repository.ProductoSpecs;
 import com.stockly.stocklybackend.catalogo.repository.ProveedorRepository;
 import com.stockly.stocklybackend.catalogo.repository.UnidadMedidaRepository;
+import com.stockly.stocklybackend.catalogo.service.ProductoImagenStorage.StoredImage;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -37,12 +43,14 @@ import static org.springframework.http.HttpStatus.*;
 @RequiredArgsConstructor
 public class CatalogoService {
     private static final String UNIDAD_BASE = "Unidad";
+    private static final Logger LOGGER = LoggerFactory.getLogger(CatalogoService.class);
 
     private final CategoriaRepository categoriaRepository;
     private final UnidadMedidaRepository unidadMedidaRepository;
     private final ProductoRepository productoRepository;
     private final ProveedorRepository proveedorRepository;
     private final NegocioUsuarioRepository negocioUsuarioRepository;
+    private final ProductoImagenStorage productoImagenStorage;
 
     @Transactional(readOnly = true)
     public List<CategoriaResponse> listarCategorias(Long negocioId, Long usuarioId) {
@@ -343,6 +351,50 @@ public class CatalogoService {
         return aRespuesta(producto);
     }
 
+    @Transactional
+    public ProductoResponse subirImagenProducto(Long negocioId, Long usuarioId,
+                                                 Long productoId, MultipartFile archivo) {
+        exigirEscritura(negocioId, usuarioId);
+        Producto producto = buscarProducto(negocioId, productoId);
+        String imagenAnterior = producto.getImagenPath();
+        String nuevaImagen = productoImagenStorage.guardar(archivo);
+        producto.setImagenPath(nuevaImagen);
+        try {
+            productoRepository.saveAndFlush(producto);
+        } catch (RuntimeException error) {
+            productoImagenStorage.eliminar(nuevaImagen);
+            throw error;
+        }
+        eliminarAlCompletarTransaccion(imagenAnterior, nuevaImagen);
+        return aRespuesta(producto);
+    }
+
+    @Transactional
+    public ProductoResponse eliminarImagenProducto(Long negocioId, Long usuarioId,
+                                                     Long productoId) {
+        exigirEscritura(negocioId, usuarioId);
+        Producto producto = buscarProducto(negocioId, productoId);
+        String imagenAnterior = producto.getImagenPath();
+        if (imagenAnterior == null) {
+            return aRespuesta(producto);
+        }
+        producto.setImagenPath(null);
+        productoRepository.saveAndFlush(producto);
+        eliminarAlCompletarTransaccion(imagenAnterior, null);
+        return aRespuesta(producto);
+    }
+
+    @Transactional(readOnly = true)
+    public StoredImage obtenerImagenProducto(Long negocioId, Long usuarioId,
+                                              Long productoId) {
+        exigirLectura(negocioId, usuarioId);
+        Producto producto = buscarProducto(negocioId, productoId);
+        if (producto.getImagenPath() == null) {
+            throw new ResponseStatusException(NOT_FOUND, "El producto no tiene imagen");
+        }
+        return productoImagenStorage.cargar(producto.getImagenPath());
+    }
+
     /**
      * Entry point for inventory, sales and purchasing to validate a requested quantity.
      */
@@ -472,6 +524,24 @@ public class CatalogoService {
                         "Producto no encontrado"));
     }
 
+    private void eliminarAlCompletarTransaccion(String imagenAnterior, String imagenNueva) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                String imagenAEliminar = status == STATUS_COMMITTED
+                        ? imagenAnterior : imagenNueva;
+                if (imagenAEliminar != null) {
+                    try {
+                        productoImagenStorage.eliminar(imagenAEliminar);
+                    } catch (RuntimeException error) {
+                        LOGGER.error("No se pudo limpiar el archivo de imagen {}", imagenAEliminar,
+                                error);
+                    }
+                }
+            }
+        });
+    }
+
     private Producto buscarProductoActivo(Long negocioId, Long productoId) {
         return productoRepository.findByIdAndNegocioIdAndActivoTrue(productoId, negocioId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND,
@@ -595,6 +665,10 @@ public class CatalogoService {
                 proveedor == null ? null : proveedor.getNombre(),
                 unidad.getId(), unidad.getNombre(), unidad.isBase(),
                 producto.getCodigoBarras(), producto.getNombre(), producto.getDescripcion(),
+                producto.getImagenPath() == null ? null
+                        : "/api/negocios/" + producto.getNegocio().getId()
+                        + "/catalogo/productos/" + producto.getId() + "/imagen?version="
+                        + producto.getImagenPath(),
                 producto.getPrecioCosto(), producto.getPrecioVenta(),
                 producto.getStockMinimo(), producto.isActivo(),
                 producto.getCreatedAt(), producto.getUpdatedAt());

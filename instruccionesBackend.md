@@ -17,6 +17,12 @@ crear una terminal o desplazarse a la carpeta StocklyBackend y ejecutar el sigui
 ```
 .\mvnw.cmd spring-boot:run
 ```
+
+Las imágenes de productos se guardan en `uploads/productos` (relativo al directorio
+de trabajo del backend). En despliegues, configura `PRODUCT_IMAGES_DIR` con una ruta
+persistente y asegúrate de incluir ese directorio en las copias de seguridad. MariaDB
+solo guarda la referencia del archivo. Se aceptan JPEG, PNG, GIF y BMP de hasta 5 MB.
+
 para que se ejecute el cliente mobil: 
 ```
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080

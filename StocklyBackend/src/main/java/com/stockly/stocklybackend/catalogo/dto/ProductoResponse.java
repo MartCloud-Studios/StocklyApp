@@ -16,6 +16,7 @@ public record ProductoResponse(
         String codigoBarras,
         String nombre,
         String descripcion,
+        String imagenUrl,
         BigDecimal precioCosto,
         BigDecimal precioVenta,
         BigDecimal stockMinimo,

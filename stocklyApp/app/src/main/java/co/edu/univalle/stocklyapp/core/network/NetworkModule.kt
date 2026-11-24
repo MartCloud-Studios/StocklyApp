@@ -54,4 +54,10 @@ object NetworkModule {
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
     }
+
+    fun absoluteUrl(path: String): String {
+        return retrofit.baseUrl().resolve(path)
+            ?.toString()
+            ?: throw IllegalArgumentException("Invalid image URL: $path")
+    }
 }

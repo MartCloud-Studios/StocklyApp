@@ -8,12 +8,15 @@ import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProductoDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.UnidadMedidaDto
+import okhttp3.MultipartBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Part
 import retrofit2.http.Query
 
 interface CatalogoApi {
@@ -55,6 +58,20 @@ interface CatalogoApi {
         @Path("negocioId") negocioId: Long,
         @Path("productoId") productoId: Long,
         @Body request: ActualizarProductoRequestDto
+    ): ProductoDto
+
+    @retrofit2.http.Multipart
+    @POST("api/negocios/{negocioId}/catalogo/productos/{productoId}/imagen")
+    suspend fun subirImagenProducto(
+        @Path("negocioId") negocioId: Long,
+        @Path("productoId") productoId: Long,
+        @Part archivo: MultipartBody.Part
+    ): ProductoDto
+
+    @DELETE("api/negocios/{negocioId}/catalogo/productos/{productoId}/imagen")
+    suspend fun eliminarImagenProducto(
+        @Path("negocioId") negocioId: Long,
+        @Path("productoId") productoId: Long
     ): ProductoDto
 
     @PATCH("api/negocios/{negocioId}/catalogo/productos/{productoId}/desactivar")

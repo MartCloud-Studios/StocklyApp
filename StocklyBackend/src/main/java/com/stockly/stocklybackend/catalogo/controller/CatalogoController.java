@@ -11,6 +11,7 @@ import com.stockly.stocklybackend.catalogo.dto.ProveedorResponse;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaRequest;
 import com.stockly.stocklybackend.catalogo.dto.UnidadMedidaResponse;
 import com.stockly.stocklybackend.catalogo.service.CatalogoService;
+import com.stockly.stocklybackend.catalogo.service.ProductoImagenStorage.StoredImage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -19,9 +20,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -318,6 +323,38 @@ public class CatalogoController {
             @Valid @RequestBody ActualizarProductoRequest request) {
         return ResponseEntity.ok(catalogoService.actualizarProducto(
                 negocioId, usuario.id(), productoId, request));
+    }
+
+    @Operation(summary = "Subir o reemplazar imagen del producto", tags = "Productos")
+    @PostMapping(value = "/productos/{productoId}/imagen",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProductoResponse> subirImagenProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario,
+            @RequestPart("archivo") MultipartFile archivo) {
+        return ResponseEntity.ok(catalogoService.subirImagenProducto(
+                negocioId, usuario.id(), productoId, archivo));
+    }
+
+    @Operation(summary = "Consultar imagen del producto", tags = "Productos")
+    @GetMapping("/productos/{productoId}/imagen")
+    public ResponseEntity<Resource> obtenerImagenProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        StoredImage imagen = catalogoService.obtenerImagenProducto(
+                negocioId, usuario.id(), productoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(imagen.contentType()))
+                .body(new FileSystemResource(imagen.path()));
+    }
+
+    @Operation(summary = "Eliminar imagen del producto", tags = "Productos")
+    @DeleteMapping("/productos/{productoId}/imagen")
+    public ResponseEntity<ProductoResponse> eliminarImagenProducto(
+            @PathVariable Long negocioId, @PathVariable Long productoId,
+            @AuthenticationPrincipal AuthenticatedUser usuario) {
+        return ResponseEntity.ok(catalogoService.eliminarImagenProducto(
+                negocioId, usuario.id(), productoId));
     }
 
     @Operation(summary = "Desactivar producto", tags = "Productos")

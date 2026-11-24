@@ -41,6 +41,7 @@ data class ProductoDto(
     val codigoBarras: String? = null,
     val nombre: String,
     val descripcion: String? = null,
+    val imagenUrl: String? = null,
     val precioCosto: Double,
     val precioVenta: Double,
     val stockMinimo: Double,
