@@ -165,6 +165,20 @@ fun VentasScreen(
             onCerrar = { viewModel?.cerrarComprobante() }
         )
     }
+    if (viewModel != null && state.mensajeStockDialogo != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::cerrarMensajeStock,
+            title = { Text("Stock insuficiente", color = ColoresApp.Error) },
+            text = { Text(state.mensajeStockDialogo) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = viewModel::cerrarMensajeStock
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 }
 
 @Composable

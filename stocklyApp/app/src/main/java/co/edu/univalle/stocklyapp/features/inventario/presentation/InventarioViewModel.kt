@@ -158,8 +158,15 @@ class InventarioViewModel : ViewModel() {
     }
 
     fun confirmarInactivar(producto: Producto) {
-        val negocioId = SesionManager.usuario.value?.negocioActualId ?: return
-        ejecutarCambioEstado(negocioId, producto)
+        val negocio = SesionManager.usuario.value?.negocioActual
+        if (negocio == null || negocio.negocioId != producto.negocioId ||
+            !PermisosNegocio.puedeGestionarCatalogo(negocio.rol)
+        ) {
+            cerrarDialogo()
+            _uiState.update { it.copy(mensaje = "No tienes permiso para modificar este producto") }
+            return
+        }
+        ejecutarCambioEstado(negocio.negocioId, producto)
     }
 
     private fun ejecutarCambioEstado(negocioId: Long, producto: Producto) {

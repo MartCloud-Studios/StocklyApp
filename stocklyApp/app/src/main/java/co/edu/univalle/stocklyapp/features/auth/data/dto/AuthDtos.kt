@@ -22,7 +22,14 @@ data class LoginResponseDto(
     val nombre: String,
     val negocios: List<NegocioAccesoDto>,
     val accessToken: String? = null,
+    val refreshToken: String? = null,
+    val expiresIn: Long = 3600,
     val tokenType: String = "Bearer"
+)
+
+@JsonClass(generateAdapter = true)
+data class RefreshRequestDto(
+    val refreshToken: String
 )
 
 @JsonClass(generateAdapter = true)

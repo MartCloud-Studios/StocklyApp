@@ -19,6 +19,8 @@ fun LoginResponseDto.toDomain(correo: String): Usuario? {
         negocios = negocios,
         negocioActualId = negocioInicial.negocioId,
         accessToken = accessToken,
+        refreshToken = refreshToken,
+        accessTokenExpiresInSeconds = expiresIn,
         tokenType = tokenType
     )
 }

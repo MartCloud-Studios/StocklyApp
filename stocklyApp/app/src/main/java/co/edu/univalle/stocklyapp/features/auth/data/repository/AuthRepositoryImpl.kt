@@ -5,6 +5,7 @@ import co.edu.univalle.stocklyapp.core.util.Resource
 import co.edu.univalle.stocklyapp.features.auth.data.api.AuthApi
 import co.edu.univalle.stocklyapp.features.auth.data.dto.LoginRequestDto
 import co.edu.univalle.stocklyapp.features.auth.data.dto.RegistroRequestDto
+import co.edu.univalle.stocklyapp.features.auth.data.dto.RefreshRequestDto
 import co.edu.univalle.stocklyapp.features.auth.data.mapper.toDomain
 import co.edu.univalle.stocklyapp.features.auth.domain.repository.AuthRepository
 import co.edu.univalle.stocklyapp.core.session.model.Usuario
@@ -48,6 +49,26 @@ class AuthRepositoryImpl(private val api: AuthApi) : AuthRepository {
             is Resource.Success -> {
                 val usuario = response.data.toDomain(correo)
                     ?: return Resource.Error("Tu cuenta no tiene negocios activos")
+                if (usuario.accessToken.isNullOrBlank() || usuario.refreshToken.isNullOrBlank()) {
+                    return Resource.Error("El servidor no devolvió los tokens de sesión")
+                }
+                Resource.Success(usuario)
+            }
+        }
+    }
+
+    override suspend fun renovarSesion(refreshToken: String, correo: String): Resource<Usuario> {
+        val response = safeApiCall(
+            permitirRenovacion = false
+        ) { api.refresh(RefreshRequestDto(refreshToken)) }
+        return when (response) {
+            is Resource.Error -> response
+            is Resource.Success -> {
+                val usuario = response.data.toDomain(correo)
+                    ?: return Resource.Error("Tu cuenta no tiene negocios activos")
+                if (usuario.accessToken.isNullOrBlank() || usuario.refreshToken.isNullOrBlank()) {
+                    return Resource.Error("El servidor no devolvió los tokens de sesión")
+                }
                 Resource.Success(usuario)
             }
         }

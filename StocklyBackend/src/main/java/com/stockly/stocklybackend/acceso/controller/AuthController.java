@@ -3,6 +3,7 @@ package com.stockly.stocklybackend.acceso.controller;
 import com.stockly.stocklybackend.acceso.dto.LoginRequest;
 import com.stockly.stocklybackend.acceso.dto.LoginResponse;
 import com.stockly.stocklybackend.acceso.dto.RegistroRequest;
+import com.stockly.stocklybackend.acceso.dto.RefreshRequest;
 import com.stockly.stocklybackend.acceso.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -54,5 +55,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req) {
         return ResponseEntity.ok(authService.login(req));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest req) {
+        return ResponseEntity.ok(authService.renovarSesion(req.refreshToken()));
     }
 }

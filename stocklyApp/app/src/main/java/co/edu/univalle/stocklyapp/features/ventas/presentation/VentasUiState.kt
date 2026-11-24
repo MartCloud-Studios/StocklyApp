@@ -18,6 +18,7 @@ data class VentasUiState(
     val cargando: Boolean = true,
     val comprobanteGenerado: Venta? = null,
     val mensaje: String? = null,
+    val mensajeStockDialogo: String? = null,
     val sinSesion: Boolean = false
 ) {
     val puedeRegistrarVentas: Boolean

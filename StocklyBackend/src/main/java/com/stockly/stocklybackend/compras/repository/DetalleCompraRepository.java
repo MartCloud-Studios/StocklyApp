@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface DetalleCompraRepository extends JpaRepository<DetalleCompra, Long> {
 
+    boolean existsByCompraNegocioIdAndProductoId(Long negocioId, Long productoId);
+
     /** Historial de costos de un producto: sus líneas de compra, de la más reciente a la más antigua. */
     @EntityGraph(attributePaths = {"compra", "compra.proveedor"})
     Page<DetalleCompra> findByCompraNegocioIdAndProductoIdOrderByCompraCreatedAtDesc(

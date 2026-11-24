@@ -4,7 +4,6 @@ import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ActualizarProductoR
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CategoriaDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CategoriaRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.CrearProductoRequestDto
-import co.edu.univalle.stocklyapp.features.catalogo.data.dto.NombreRequestDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProductoDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorDto
 import co.edu.univalle.stocklyapp.features.catalogo.data.dto.ProveedorRequestDto
@@ -69,4 +68,5 @@ interface CatalogoApi {
         @Path("negocioId") negocioId: Long,
         @Path("productoId") productoId: Long
     ): ProductoDto
+
 }

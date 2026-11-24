@@ -5,15 +5,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Sesión en memoria. Se pierde si Android mata el proceso.
- */
 object SesionManager {
     private val _usuario = MutableStateFlow<Usuario?>(null)
     val usuario: StateFlow<Usuario?> = _usuario.asStateFlow()
 
+    private val _restaurando = MutableStateFlow(true)
+    val restaurando: StateFlow<Boolean> = _restaurando.asStateFlow()
+
+    private val _errorRestauracion = MutableStateFlow<String?>(null)
+    val errorRestauracion: StateFlow<String?> = _errorRestauracion.asStateFlow()
+
     fun iniciar(usuario: Usuario) {
         _usuario.value = usuario
+        _errorRestauracion.value = null
+        _restaurando.value = false
+    }
+
+    fun sesionNoEncontrada() {
+        _usuario.value = null
+        _errorRestauracion.value = null
+        _restaurando.value = false
+    }
+
+    fun errorAlRestaurar(mensaje: String) {
+        _usuario.value = null
+        _errorRestauracion.value = mensaje
+        _restaurando.value = false
+    }
+
+    fun iniciarRestauracion() {
+        _usuario.value = null
+        _restaurando.value = true
+        _errorRestauracion.value = null
     }
 
     fun seleccionarNegocio(negocioId: Long) {
@@ -24,5 +47,7 @@ object SesionManager {
 
     fun cerrar() {
         _usuario.value = null
+        _errorRestauracion.value = null
+        _restaurando.value = false
     }
 }

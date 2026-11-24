@@ -7,6 +7,8 @@ data class Usuario(
     val negocios: List<NegocioAcceso>,
     val negocioActualId: Long,
     val accessToken: String? = null,
+    val refreshToken: String? = null,
+    val accessTokenExpiresInSeconds: Long = 3600,
     val tokenType: String = "Bearer"
 ) {
     val negocioActual: NegocioAcceso?

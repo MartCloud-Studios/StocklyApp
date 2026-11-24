@@ -22,13 +22,12 @@ object NetworkModule {
         val usuario = SesionManager.usuario.value
 
         val request = chain.request().newBuilder().apply {
-            if (!usuario?.accessToken.isNullOrBlank()) {
+            val accessToken = usuario?.accessToken
+            if (!accessToken.isNullOrBlank()) {
                 header(
                     "Authorization",
-                    "${usuario?.tokenType} ${usuario?.accessToken}"
+                    "${usuario.tokenType} $accessToken"
                 )
-            } else if (usuario != null) {
-                header("X-Usuario-Id", usuario.id.toString())
             }
         }.build()
 

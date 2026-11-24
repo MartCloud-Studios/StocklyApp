@@ -8,6 +8,8 @@ agregar agregar las variables de entorno necesarias:
 
 spring.datasource.password=${DB_PASSWORD}
 app.jwt.secret=${JWT_SECRET} # clave secreta para firmar tokens de 32 bytes
+app.jwt.expiration-ms=${JWT_EXPIRATION_MS:3600000} # duración del token de acceso
+app.jwt.refresh-expiration-ms=${JWT_REFRESH_EXPIRATION_MS:2592000000} # sesión renovable por 30 días
 
 spring.datasource.url=jdbc:mariadb://localhost:3307/stockly_db # verificar que el puerto del localhost es correcto
 
@@ -32,3 +34,6 @@ este conjuro en power shell crea una clave de 32bytes. es para poder firmar los 
 Ejecutar swagger:
 
 http://localhost:8080/swagger-ui/index.html
+
+La aplicación renueva los tokens de acceso mediante `POST /api/auth/refresh`. El token de
+renovación se almacena cifrado en el dispositivo y tiene una vigencia renovable de 30 días.

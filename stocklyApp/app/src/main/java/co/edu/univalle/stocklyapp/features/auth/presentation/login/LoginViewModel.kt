@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 class LoginViewModel(
     private val repository: AuthRepository
@@ -51,8 +53,19 @@ class LoginViewModel(
             _uiState.update { it.copy(cargando = true, errorGeneral = null) }
             when (val r = repository.login(s.correo.trim(), s.contrasena)) {
                 is Resource.Success -> {
-                    SesionManager.iniciar(r.data)
-                    _uiState.update { it.copy(cargando = false, loginExitoso = true) }
+                    try {
+                        AppContainer.sessionStore.guardar(r.data)
+                        SesionManager.iniciar(r.data)
+                        _uiState.update { it.copy(cargando = false, loginExitoso = true) }
+                    } catch (exception: IOException) {
+                        _uiState.update {
+                            it.copy(cargando = false, errorGeneral = "No se pudo guardar la sesión")
+                        }
+                    } catch (exception: GeneralSecurityException) {
+                        _uiState.update {
+                            it.copy(cargando = false, errorGeneral = "No se pudo proteger la sesión")
+                        }
+                    }
                 }
                 is Resource.Error ->
                     _uiState.update { it.copy(cargando = false, errorGeneral = r.message) }

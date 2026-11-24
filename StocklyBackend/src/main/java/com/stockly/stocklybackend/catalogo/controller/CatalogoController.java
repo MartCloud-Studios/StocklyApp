@@ -337,4 +337,5 @@ public class CatalogoController {
         return ResponseEntity.ok(
                 catalogoService.reactivarProducto(negocioId, usuario.id(), productoId));
     }
+
 }

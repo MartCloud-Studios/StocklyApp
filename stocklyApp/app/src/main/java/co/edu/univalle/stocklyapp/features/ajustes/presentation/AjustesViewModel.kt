@@ -2,14 +2,18 @@ package co.edu.univalle.stocklyapp.features.ajustes.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import co.edu.univalle.stocklyapp.app.di.AppContainer
 import co.edu.univalle.stocklyapp.core.session.SesionManager
 import co.edu.univalle.stocklyapp.core.session.model.NegocioAcceso
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 class AjustesViewModel : ViewModel() {
 
@@ -49,6 +53,13 @@ class AjustesViewModel : ViewModel() {
 
     fun seleccionarNegocio(negocio: NegocioAcceso) {
         SesionManager.seleccionarNegocio(negocio.negocioId)
+        viewModelScope.launch {
+            try {
+                AppContainer.sessionStore.guardarNegocioSeleccionado(negocio.negocioId)
+            } catch (exception: IOException) {
+                _uiState.update { it.copy(mensaje = "No se pudo guardar el negocio seleccionado") }
+            }
+        }
         _uiState.update {
             it.copy(
                 nombreNegocio = negocio.nombre,
@@ -69,7 +80,6 @@ class AjustesViewModel : ViewModel() {
     }
 
     fun cerrarSesion() {
-        SesionManager.cerrar()
         _uiState.update { it.copy(sinSesion = true) }
     }
 

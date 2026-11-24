@@ -31,9 +31,8 @@ import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -336,7 +335,7 @@ private fun TarjetaProducto(
                         }
                         IconButton(onClick = onCambiarEstado, modifier = Modifier.size(28.dp)) {
                             Icon(
-                                imageVector = if (producto.activo) Icons.Default.DeleteOutline else Icons.Default.CheckCircle,
+                                imageVector = if (producto.activo) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                 contentDescription = if (producto.activo) "Desactivar producto" else "Reactivar producto",
                                 tint = if (producto.activo) ColoresApp.Error else ColoresApp.VerdeBoton
                             )
@@ -516,11 +515,13 @@ private fun DialogosInventario(
 
         is DialogoInventario.ConfirmarInactivar -> AlertDialog(
             onDismissRequest = viewModel::cerrarDialogo,
-            title = { Text("¿Inactivar producto?") },
-            text = { Text("El producto \"${d.producto.nombre}\" dejará de estar disponible, pero no se eliminará físicamente.") },
+            title = { Text("¿Desactivar producto?") },
+            text = {
+                Text("El producto \"${d.producto.nombre}\" dejará de estar disponible, pero se conservará su historial y podrás reactivarlo después.")
+            },
             confirmButton = {
                 BotonConfirmar(
-                    texto = "Inactivar",
+                    texto = "Desactivar",
                     onClick = { viewModel.confirmarInactivar(d.producto) }
                 )
             },
@@ -768,7 +769,11 @@ private fun DialogoFormularioProducto(
                 )
             }
         },
-        dismissButton = { BotonCancelar("Cancelar", onClick = onCancelar) }
+        dismissButton = {
+            if (!soloLectura) {
+                BotonCancelar("Cancelar", onClick = onCancelar)
+            }
+        }
     )
 }
 

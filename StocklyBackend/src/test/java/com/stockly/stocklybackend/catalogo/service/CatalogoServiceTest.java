@@ -20,10 +20,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
@@ -104,9 +107,64 @@ class CatalogoServiceTest {
         assertEquals(BAD_REQUEST, error.getStatusCode());
     }
 
+    @Test
+    void almacenistaPuedeDesactivarYReactivarProductos() {
+        when(negocioUsuarioRepository.findByUsuarioIdAndNegocioId(4L, 7L))
+                .thenReturn(Optional.of(miembro(NombreRol.ALMACENISTA)));
+        Producto producto = productoDeCatalogo();
+        when(productoRepository.findByIdAndNegocioId(3L, 7L))
+                .thenReturn(Optional.of(producto));
+
+        service.desactivarProducto(7L, 4L, 3L);
+        assertFalse(producto.isActivo());
+
+        service.reactivarProducto(7L, 4L, 3L);
+        assertTrue(producto.isActivo());
+    }
+
+    @Test
+    void propietarioPuedeDesactivarYReactivarProductos() {
+        when(negocioUsuarioRepository.findByUsuarioIdAndNegocioId(4L, 7L))
+                .thenReturn(Optional.of(miembro(NombreRol.PROPIETARIO)));
+        Producto producto = productoDeCatalogo();
+        when(productoRepository.findByIdAndNegocioId(3L, 7L))
+                .thenReturn(Optional.of(producto));
+
+        service.desactivarProducto(7L, 4L, 3L);
+        assertFalse(producto.isActivo());
+
+        service.reactivarProducto(7L, 4L, 3L);
+        assertTrue(producto.isActivo());
+    }
+
+    @Test
+    void vendedorNoPuedeDesactivarNiReactivarProductos() {
+        when(negocioUsuarioRepository.findByUsuarioIdAndNegocioId(4L, 7L))
+                .thenReturn(Optional.of(miembro(NombreRol.VENDEDOR)));
+
+        ResponseStatusException desactivar = assertThrows(ResponseStatusException.class,
+                () -> service.desactivarProducto(7L, 4L, 3L));
+        ResponseStatusException reactivar = assertThrows(ResponseStatusException.class,
+                () -> service.reactivarProducto(7L, 4L, 3L));
+
+        assertEquals(FORBIDDEN, desactivar.getStatusCode());
+        assertEquals(FORBIDDEN, reactivar.getStatusCode());
+        verify(productoRepository, org.mockito.Mockito.never())
+                .findByIdAndNegocioId(3L, 7L);
+    }
+
     private Producto producto(UnidadMedida unidad) {
         Producto producto = new Producto();
         producto.setUnidadMedida(unidad);
+        return producto;
+    }
+
+    private Producto productoDeCatalogo() {
+        Negocio negocio = new Negocio();
+        negocio.setId(7L);
+        Producto producto = producto(new UnidadMedida());
+        producto.setId(3L);
+        producto.setNegocio(negocio);
         return producto;
     }
 

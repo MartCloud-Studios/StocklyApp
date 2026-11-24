@@ -16,7 +16,8 @@ class JwtServiceTest {
             Base64.getEncoder().encodeToString(
                     "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)),
             "stockly-api",
-            900_000);
+            900_000,
+            2_592_000_000L);
 
     @Test
     void generaYValidaTokenConIdentidadDeUsuario() {
@@ -33,5 +34,16 @@ class JwtServiceTest {
 
         assertThrows(JWTVerificationException.class,
                 () -> jwtService.validarToken(token + "alterado"));
+    }
+
+    @Test
+    void refreshTokenSoloEsValidoParaRenovarSesiones() {
+        String refreshToken = jwtService.generarRefreshToken(42L, "usuario@stockly.com");
+
+        assertEquals(
+                new AuthenticatedUser(42L, "usuario@stockly.com"),
+                jwtService.validarRefreshToken(refreshToken));
+        assertThrows(JWTVerificationException.class,
+                () -> jwtService.validarToken(refreshToken));
     }
 }
